@@ -1,0 +1,5 @@
+LAB_TASK.md
+.venv/
+__pycache__/
+*.env
+students/k3341/Dushchenko_Daniil/site/
