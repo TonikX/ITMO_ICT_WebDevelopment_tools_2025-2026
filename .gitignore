@@ -1,0 +1,7 @@
+.idea/
+__pycache__/
+.venv/
+*.env
+*.pyc
+students/k3339/Tsatinyan_Artem/Lr1/pip-*/
+students/k3339/Tsatinyan_Artem/Lr1/tmp*/

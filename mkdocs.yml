@@ -1,0 +1,5 @@
+site_name: ITMO Web Programming Labs
+theme:
+  name: material
+nav:
+  - Lab 1: lab_1/index.md
