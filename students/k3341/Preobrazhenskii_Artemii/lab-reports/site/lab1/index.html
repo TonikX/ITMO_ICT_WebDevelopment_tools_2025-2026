@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Лабораторная работа 1 - Лабораторная работа 1 — Time manager</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "\u041b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u0430\u044f \u0440\u0430\u0431\u043e\u0442\u0430 1";
+        var mkdocs_page_input_path = "lab1.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Лабораторная работа 1 — Time manager
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Главная</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Лабораторная работа 1</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#_1">Описание проекта</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#_2">Подключение к базе данных</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#api">Эндпоинты API</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#_3">Ход выполнения</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../practices/">Практики 1.1–1.3</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Лабораторная работа 1 — Time manager</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Лабораторная работа 1</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="rest-api-time-manager-fastapi">Лабораторная работа: REST API «Time manager» на FastAPI</h1>
+<h2 id="_1">Описание проекта</h2>
+<p>«Time manager» — это REST-сервис учёта личных задач и затраченного на них времени. Каждый пользователь после регистрации работает только со своими задачами: у задачи есть заголовок, описание, необязательный дедлайн (с часовым поясом), приоритет от 1 до 5, набор тегов из общего справочника и журнал записей времени (сколько минут списано и когда). Теги заводятся один раз и переиспользуются; привязка тега к задаче хранит момент привязки. Пароли не хранятся в открытом виде (bcrypt), доступ к защищённым маршрутам — по JWT в заголовке <code>Authorization: Bearer …</code>. Данные лежат в PostgreSQL, схема накатывается Alembic; запуск предусмотрен локально и через Docker Compose.</p>
+<p>Исходный код лабораторной и практик лежит в репозитории <a href="https://github.com/preobart/ITMO_ICT_WebDevelopment_tools_2025-2026">ITMO_ICT_WebDevelopment_tools_2025-2026</a>, ветка <strong><code>lab1</code></strong>:</p>
+<ul>
+<li><a href="https://github.com/preobart/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/lab1/students/k3341/Preobrazhenskii_Artemii/Lr1">каталог лабораторной <code>Lr1/</code></a></li>
+<li><a href="https://github.com/preobart/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/lab1/students/k3341/Preobrazhenskii_Artemii/Pr1">практика 1.1 — <code>Pr1/</code></a></li>
+<li><a href="https://github.com/preobart/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/lab1/students/k3341/Preobrazhenskii_Artemii/Pr2">практика 1.2 — <code>Pr2/</code></a></li>
+<li><a href="https://github.com/preobart/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/lab1/students/k3341/Preobrazhenskii_Artemii/Pr3">практика 1.3 — <code>Pr3/</code></a></li>
+</ul>
+<h2 id="_2">Подключение к базе данных</h2>
+<p>Строка подключения задаётся в настройках приложения (<code>pydantic-settings</code>, чтение из переменных окружения и файла <code>.env</code>); поле называется <code>database_url</code> и передаётся в SQLAlchemy <code>create_engine</code>. Сессии выдаёт фабрика <code>SessionLocal</code>, зависимость <code>get_db</code> открывает сессию на время запроса и закрывает её в <code>finally</code>.</p>
+<pre><code class="language-python">from app.settings import settings
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+engine = create_engine(settings.database_url)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+</code></pre>
+<pre><code class="language-python">from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=&quot;.env&quot;, env_file_encoding=&quot;utf-8&quot;, extra=&quot;ignore&quot;)
+
+    database_url: str
+    jwt_secret: str
+    jwt_algorithm: str
+    jwt_expire_minutes: int
+
+
+settings = Settings()
+</code></pre>
+<p><img alt="Подключение к БД в IDE или переменная в .env" src="assets/lab1/database-connection.png" /></p>
+<h2 id="api">Эндпоинты API</h2>
+<table>
+<thead>
+<tr>
+<th>Метод и путь</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /auth/register</code></td>
+<td>Создать пользователя (логин, email, пароль); при занятом логине — 409.</td>
+</tr>
+<tr>
+<td><code>POST /auth/login</code></td>
+<td>Проверить логин и пароль, вернуть JWT (<code>access_token</code>).</td>
+</tr>
+<tr>
+<td><code>GET /users/me</code></td>
+<td>Профиль текущего пользователя (нужен JWT).</td>
+</tr>
+<tr>
+<td><code>GET /users</code></td>
+<td>Список всех пользователей (нужен JWT).</td>
+</tr>
+<tr>
+<td><code>PATCH /users/me/password</code></td>
+<td>Сменить пароль: старый пароль, новый; при неверном старом — 400.</td>
+</tr>
+<tr>
+<td><code>POST /tags</code></td>
+<td>Создать тег по имени; при дубликате имени — 409.</td>
+</tr>
+<tr>
+<td><code>GET /tags</code></td>
+<td>Список тегов по алфавиту.</td>
+</tr>
+<tr>
+<td><code>POST /tasks</code></td>
+<td>Создать задачу текущего пользователя, опционально сразу привязать теги по id.</td>
+</tr>
+<tr>
+<td><code>GET /tasks</code></td>
+<td>Все задачи пользователя с вложенными тегами (с <code>linked_at</code>) и записями времени.</td>
+</tr>
+<tr>
+<td><code>GET /tasks/report/time-by-task</code></td>
+<td>По каждой задаче пользователя — сумма минут из <code>TimeEntry</code>.</td>
+</tr>
+<tr>
+<td><code>GET /tasks/deadlines/upcoming?days=</code></td>
+<td>Задачи с дедлайном в интервале «сейчас — сейчас + days» (1…366), сортировка по дедлайну.</td>
+</tr>
+<tr>
+<td><code>GET /tasks/{task_id}</code></td>
+<td>Одна задача с тегами и временем; чужая — 404.</td>
+</tr>
+<tr>
+<td><code>PUT /tasks/{task_id}</code></td>
+<td>Полное обновление полей задачи и/или списка тегов.</td>
+</tr>
+<tr>
+<td><code>DELETE /tasks/{task_id}</code></td>
+<td>Удалить задачу (каскадно удалятся связи и записи времени).</td>
+</tr>
+<tr>
+<td><code>POST /tasks/{task_id}/time</code></td>
+<td>Добавить запись времени (минуты) к задаче.</td>
+</tr>
+</tbody>
+</table>
+<p>Для задания на 15 Баллов необходимо реализовать:</p>
+<p>Таблицы, реализованные с помощью ORM SQLAlchemy или SQLModel с использованием БД PostgreSQL.
+API, содержащее CRUD-ы. Там где это необходимо, реализовать GET-запросы возвращающие модели с вложенными объектами (связи many-to-many и one-to-many).
+Настроенную систему миграций с помощью библиотеки Alembic.
+Аннотацию типов в передаваемых и возвращаемых значениях в API-методах.
+Оформленную файловую структуру проекта с разделением кода, отвечающего за разную бизнес-логику и предметную область, на отдельные файлы и папки.
+(опционально) Комментарии к сложным частям кода.</p>
+<p>Также дополнительно:
+1) Авторизацию и регистрацию
+2) Генерацию JWT-токенов
+3) Аутентификацию по JWT-токену
+4) Хэширование паролей
+5) Дополнительные АПИ-методы для получения информации о пользователе, списка пользователей и смене пароля</p>
+<hr />
+<h2 id="_3">Ход выполнения</h2>
+<p>Сначала я описал модели SQLAlchemy. Модель <code>User</code> хранит логин, email и хеш пароля; на поле <code>login</code> задано ограничение уникальности. Модель <code>Task</code> связана с пользователем внешним ключом с каскадным удалением, содержит заголовок, описание, дедлайн с часовым поясом и приоритет. Модель <code>TimeEntry</code> привязана к задаче и хранит количество минут и момент записи. Модель <code>Tag</code> с уникальным именем и связующая сущность <code>TaskTag</code> (составной первичный ключ и время привязки тега к задаче) реализуют many-to-many между задачами и тегами.</p>
+<p><img alt="Модели данных" src="../assets/lab1/models.png" /></p>
+<p>Для входных и выходных данных я использовал Pydantic-схемы в <code>schemas.py</code>: регистрация и смена пароля, логин, ответ с JWT, создание и обновление задачи с валидацией длины строк и диапазона приоритета (1–5), вложенные структуры для тегов и записей времени, модели для отчёта по времени и для списка задач с приближающимся дедлайном.</p>
+<p><img alt="Схемы Pydantic" src="../assets/lab1/schemas.png" /></p>
+<p>Далее я подключил маршруты в <code>main.py</code>: префиксы <code>/auth</code>, <code>/users</code>, <code>/tags</code>, <code>/tasks</code>. Регистрация — <code>POST /auth/register</code>, вход — <code>POST /auth/login</code> (в ответе выдаётся bearer-токен). Для защищённых операций используется зависимость <code>get_current_user</code>: из заголовка <code>Authorization</code> извлекается JWT, по идентификатору пользователя загружается запись из БД.</p>
+<p>Эндпоинты пользователей: <code>GET /users/me</code>, <code>GET /users</code> (список пользователей), <code>PATCH /users/me/password</code>. Теги: <code>POST /tags</code> и <code>GET /tags</code> с обработкой конфликта при дублировании имени. Задачи: создание, список и получение по id, полное обновление <code>PUT</code>, удаление, добавление времени <code>POST /tasks/{id}/time</code>, отчёт <code>GET /tasks/report/time-by-task</code> и выборка <code>GET /tasks/deadlines/upcoming</code> с параметром <code>days</code>. Доступ к чужим задачам закрыт проверкой <code>user_id</code> в запросах к <code>Task</code>.</p>
+<p><img alt="Маршруты и OpenAPI" src="../assets/lab1/urls.png" /></p>
+<p>Пароли хранятся в виде bcrypt-хеша; JWT формируется в <code>security.py</code> с полями <code>sub</code> (id пользователя) и <code>exp</code>, параметры секрета и времени жизни берутся из настроек окружения.</p>
+<p><img alt="Авторизация и безопасность" src="../assets/lab1/security.png" /></p>
+<p>Миграция Alembic <code>6fc57602b640</code> (имя ревизии <code>init</code>) создаёт все таблицы и ограничения в том же виде, что и ORM-модели. При старте контейнера приложения выполняется <code>alembic upgrade head</code>, затем поднимается Uvicorn. Сервисы я поднимаю в докер-контейнерах. Проверка API выполняется через интерактивную документацию Swagger UI.</p>
+<p><img alt="Пример работы API" src="../assets/lab1/swagger.png" /></p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href=".." class="btn btn-neutral float-left" title="Главная"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../practices/" class="btn btn-neutral float-right" title="Практики 1.1–1.3">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../practices/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+.venv
+.git
+__pycache__
+*.pyc
+.env
+docs
+practices
+.venv-mkdocs
+
