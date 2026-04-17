@@ -85,14 +85,14 @@
                 <h1 id="1113">Практики 1.1–1.3</h1>
 <h2 id="11">Практика 1.1</h2>
 <p>Реализовано базовое приложение на FastAPI: маршрут <code>GET /</code>, временная «база» в памяти, CRUD для воинов и профессий, Pydantic-модели вынесены в <code>app/models.py</code>. Данные воинов содержат вложенный объект профессии и список умений. Проверял запросы через автодокументацию OpenAPI (список эндпоинтов и примеры тел запросов).</p>
-<p><img alt="Практика 1.1 — OpenAPI или пример CRUD" src="assets/practices/practice-1-1.png" /></p>
+<p><img alt="" src="../assets/practices/1.png" /></p>
 <h2 id="12">Практика 1.2</h2>
 <p>Подключение к PostgreSQL через <code>app/connection.py</code>, модели SQLModel и связи «один-ко-многим» и «многие-ко-многим» через таблицу связи <code>skill_warrior_link</code>, эндпоинты переведены на сессию БД (<code>Depends(get_session)</code>). Добавлены API для умений, при запросе воина возвращаются вложенные профессия и умения. Для схемы БД настроены Alembic: <code>alembic/</code>, <code>alembic.ini</code>, при первом развёртывании выполняется <code>alembic upgrade head</code>. При старте приложения вызывается <code>init_db()</code> для создания таблиц, если их ещё нет (совместимо с уже применёнными миграциями).</p>
 <p>Переменная окружения для строки подключения: <code>DATABASE_URL</code> (см. <code>.env.example</code>).</p>
-<p><img alt="Практика 1.2 — БД, Alembic или запрос с вложенными сущностями" src="assets/practices/practice-1-2.png" /></p>
+<p><img alt="Практика 1.2 — БД, Alembic или запрос с вложенными сущностями" src="../assets/practices/2.png" /></p>
 <h2 id="13">Практика 1.3</h2>
 <p>На базе практики 1.2 добавлены: загрузка переменных из <code>.env</code> через <code>python-dotenv</code>, строка подключения в переменной <code>DB_ADMIN</code> в <code>app/connection.py</code>, файл <code>.gitignore</code> для исключения секретов, окружения и локальных файлов БД. В модели связи <code>SkillWarriorLink</code> добавлено поле <code>level</code>; миграции Alembic вынесены в каталог <code>alembic/</code> (ревизии <code>001_initial</code> и <code>002_skill_added</code>). Таблицы создаются только через миграции; при старте приложения <code>init_db()</code> не вызывается. Отдельно проверял, что без вызова <code>init_db</code> таблицы появляются только после <code>alembic upgrade head</code> и что секреты не попадают в репозиторий.</p>
-<p><img alt="Практика 1.3 — .env, DB_ADMIN или ревизии Alembic" src="assets/practices/practice-1-3.png" /></p>
+<p><img alt="Практика 1.3 — .env, DB_ADMIN или ревизии Alembic" src="../assets/practices/3.png" /></p>
               
             </div>
           </div><footer>

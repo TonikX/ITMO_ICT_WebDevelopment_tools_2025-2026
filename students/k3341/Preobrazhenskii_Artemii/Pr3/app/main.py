@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 
-from app.connection import get_session, init_db
+from app.connection import get_session
 from app.models import (
     Profession,
     ProfessionDefault,
