@@ -57,9 +57,15 @@ class TagPublic(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TagUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+
+
 class TaskTagNested(BaseModel):
     tag: TagPublic
     linked_at: datetime
+
+    model_config = {"from_attributes": True}
 
 
 class TimeEntryPublic(BaseModel):
@@ -94,6 +100,8 @@ class TaskPublic(BaseModel):
     priority: int
     tags: List[TaskTagNested]
     time_entries: List[TimeEntryPublic]
+
+    model_config = {"from_attributes": True}
 
 
 class TimeAdd(BaseModel):

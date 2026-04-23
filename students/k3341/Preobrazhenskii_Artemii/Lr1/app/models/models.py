@@ -43,6 +43,10 @@ class Task(Base):
     time_entries = relationship("TimeEntry", back_populates="task", cascade="all, delete-orphan")
     tag_links = relationship("TaskTag", back_populates="task", cascade="all, delete-orphan")
 
+    @property
+    def tags(self):
+        return self.tag_links
+
 
 class TimeEntry(Base):
     __tablename__ = "time_entries"

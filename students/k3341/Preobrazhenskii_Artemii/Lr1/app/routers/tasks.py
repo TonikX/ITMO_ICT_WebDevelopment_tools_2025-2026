@@ -11,11 +11,7 @@ router = APIRouter()
 
 
 @router.post("", response_model=TaskPublic)
-def create_task(
-    body: TaskCreate,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
+def create_task(body: TaskCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     task = Task(
         user_id=user.id,
         title=body.title,
@@ -31,6 +27,8 @@ def create_task(
         db.add(TaskTag(task_id=task.id, tag_id=tag_id))
 
     db.commit()
+    db.refresh(task)
+
     return task
 
 
