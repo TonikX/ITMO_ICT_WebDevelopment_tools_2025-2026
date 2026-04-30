@@ -1,0 +1,8 @@
+fastapi[all]
+authx
+python-jose[cryptography]
+python-dotenv
+sqlmodel
+bcrypt
+alembic
+uvicorn==0.43.0

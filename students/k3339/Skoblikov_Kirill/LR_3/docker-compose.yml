@@ -1,0 +1,69 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: django_admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: lr_1_web2
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: lr3-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
+  main:
+    build: ./main_app
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./main_app/.env
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  parser:
+    build: ./parser
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "8052:8000"
+    env_file:
+      - ./parser/.env
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  celery:
+    build:
+      context: ./parser
+    restart: unless-stopped
+    command: celery -A tasks worker --loglevel=info
+    env_file:
+      - ./parser/.env
+    depends_on:
+      - db
+      - parser
+      - redis
+    networks:
+      - app-network
+
+volumes:
+  pgdata:
+
+networks:
+  app-network:
+    driver: bridge
