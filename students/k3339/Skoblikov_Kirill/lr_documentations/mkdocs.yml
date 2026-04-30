@@ -1,0 +1,19 @@
+site_name: Отчеты к лабораторным работам по Web-программированию
+nav:
+ - Главная: index.md
+ - Работа №1:
+    - Главная: main_1.md
+    - Практика 1: practice_1.md
+    - Практика 2: practice_2.md
+    - Практика 3: practice_3.md
+ - Работа №2:
+    - Главная: main_2.md
+    - Задание №1: task_1.md
+    - Задание №2: task_2.md
+ - Работа №3:
+    - Главная: main_3.md
+    - Задание: tasks.md
+
+theme:
+ name: dracula
+

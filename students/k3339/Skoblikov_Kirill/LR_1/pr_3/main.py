@@ -1,46 +1,102 @@
-from fastapi import FastAPI, Depends, HTTPException
+import authx
+from authx import AuthXConfig
+from fastapi import FastAPI, Depends, HTTPException, Response
 from typing import List, TypedDict
 from sqlalchemy import select
-from connection import init_db, get_session
+from sqlalchemy.orm import selectinload
+from connection import get_session
 from models import User, UserDefault, Category, CategoryDefault, Account, Budget, BudgetDefault, Transaction, \
-    TransactionDefault, AccountDefault
+    TransactionDefault, AccountDefault, UserCreate, UserRead, ResetPassword, UserLogin, BudgetRead, CategoryRead, \
+    TransactionRead
+from auth import verif_password, create_access_token, get_current_user, hash_password
 
 app = FastAPI()
+config = AuthXConfig()
+security = authx.AuthX(config=config)
 
 
-@app.on_event("startup")
-def on_startup():
-    init_db()
+@app.post("/register", tags=["Registration"])
+def user_reg(user: UserCreate, session=Depends(get_session)):
+    if session.exec(select(User).where(User.email == user.email)).first():
+        raise HTTPException(status_code=400, detail="Пользователь с такой почтой уже зарегистрирован")
+
+    new_user = User(
+        full_name=user.full_name,
+        age=user.age,
+        email=user.email,
+        login=user.login,
+        hash_password=hash_password(user.password)
+    )
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+
+    return {"status": 200, "data": new_user}
 
 
-@app.get("/users", tags=["Users"])
+@app.post("/login", tags=["Auth"])
+def user_login(user_log: UserLogin, response: Response, session=Depends(get_session)):
+    user = session.scalars(select(User).where(User.login == user_log.login)).first()
+    if not user or not verif_password(user_log.password, user.hash_password):
+        raise HTTPException(status_code=400, detail="Неправильный логин или пароль")
+
+    access_token = create_access_token(user.login)
+    response.set_cookie("token", access_token)
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@app.get("/users/me", tags=["Users"], response_model=UserRead)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+@app.patch("/users/me/password", tags=["Users"])
+def change_password(pass_data: ResetPassword, cur_user: User = Depends(get_current_user), session=Depends(get_session)):
+    if not verif_password(pass_data.old, cur_user.hash_password):
+        raise HTTPException(status_code=400, detail="Пароли не совпадают")
+
+    cur_user.hash_password = hash_password(pass_data.new)
+    session.add(cur_user)
+    session.commit()
+    return {"status": "success"}
+
+
+@app.get("/users", tags=["Users"], response_model=List[UserRead])
 def users_list(session=Depends(get_session)) -> List[User]:
-    return session.exec(select(User)).scalars().all()
+    statement = select(User).options(
+        selectinload(User.budgets),
+        selectinload(User.accounts)
+    )
+    return session.exec(statement).scalars().all()
 
 
-@app.get("/users/{user_id}", tags=["Users"])
-def user_get(user_id: int, session=Depends(get_session)) -> User:
-    return session.exec(select(User).where(User.id == user_id)).scalars().first()
+@app.get("/users/{user_login}", tags=["Users"], response_model=UserRead)
+def user_get(user_login: str, session=Depends(get_session)) -> User:
+    statement = select(User).where(User.login == user_login).options(
+        selectinload(User.budgets).selectinload(Budget.transactions).selectinload(Transaction.category),
+        selectinload(User.accounts)
+    )
+    return session.exec(statement).scalars().first()
 
 
-@app.get("/user_accounts/{user_id}", tags=["Users"])
-def get_user_accounts(user_id: int, session=Depends(get_session)):
-    user = session.get(User, user_id)
+@app.get("/user_accounts/{user_login}", tags=["Users"])
+def get_user_accounts(user_login: str, session=Depends(get_session)):
+    user = session.exec(select(User).where(User.login == user_login)).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Пользователь с таким id не существует")
+        raise HTTPException(status_code=404, detail="Пользователь с таким логином не существует")
 
-    accounts = session.exec(select(Account).where(Account.user_id == user_id)).scalars().all()
+    accounts = session.exec(select(Account).where(Account.user_login == user_login)).scalars().all()
 
     return accounts
 
 
-@app.get("/user_budgets/{user_id}", tags=["Users"])
-def get_user_budgets(user_id: int, session=Depends(get_session)):
-    user = session.get(User, user_id)
+@app.get("/user_budgets/{user_login}", tags=["Users"])
+def get_user_budgets(user_login: str, session=Depends(get_session)):
+    user = session.exec(select(User).where(User.login == user_login)).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Пользователь с таким id не существует")
+        raise HTTPException(status_code=404, detail="Пользователь с таким логином не существует")
 
-    budgets = session.exec(select(Budget).where(Budget.user_id == user_id)).scalars().all()
+    budgets = session.exec(select(Budget).where(Budget.user_login == user_login)).scalars().all()
 
     return budgets
 
@@ -55,11 +111,11 @@ def user_create(user: UserDefault, session=Depends(get_session)) -> TypedDict('R
     return {"status": 200, "data": db_user}
 
 
-@app.patch("/users/{user_id}", tags=["Users"])
-def user_update(user_id: int, user: UserDefault, session=Depends(get_session)) -> UserDefault:
-    db_user = session.get(User, user_id)
+@app.patch("/users/{user_login}", tags=["Users"])
+def user_update(user_login: str, user: UserDefault, session=Depends(get_session)) -> UserDefault:
+    db_user = session.get(User, user_login)
     if not db_user:
-        raise HTTPException(status_code=404, detail="Пользователь с таким id не существует")
+        raise HTTPException(status_code=404, detail="Пользователь с таким логином не существует")
 
     user_data = user.model_dump(exclude_unset=True)
     for key, value in user_data.items():
@@ -72,11 +128,11 @@ def user_update(user_id: int, user: UserDefault, session=Depends(get_session)) -
     return db_user
 
 
-@app.delete("/users/{user_id}", tags=["Users"])
-def user_delete(user_id: int, session=Depends(get_session)):
-    user = session.get(User, user_id)
+@app.delete("/users/{user_login}", tags=["Users"])
+def user_delete(user_login: str, session=Depends(get_session)):
+    user = session.get(User, user_login)
     if not user:
-        raise HTTPException(status_code=404, detail="Пользователь с таким id не существует")
+        raise HTTPException(status_code=404, detail="Пользователь с таким логином не существует")
 
     session.delete(user)
     session.commit()
@@ -84,14 +140,20 @@ def user_delete(user_id: int, session=Depends(get_session)):
     return {"Success": True}
 
 
-@app.get("/categories", tags=["Categories"])
+@app.get("/categories", tags=["Categories"], response_model=List[CategoryRead])
 def categories_list(session=Depends(get_session)) -> List[Category]:
-    return session.exec(select(Category)).scalars().all()
+    statement = select(Category).options(
+        selectinload(Category.transactions)
+    )
+    return session.exec(statement).scalars().all()
 
 
-@app.get("/categories/{category_id}", tags=["Categories"])
+@app.get("/categories/{category_id}", tags=["Categories"], response_model=CategoryRead)
 def category_get(category_id: int, session=Depends(get_session)) -> Category:
-    return session.exec(select(Category).where(Category.id == category_id)).scalars().first()
+    statement = select(Category).where(Category.id == category_id).options(
+        selectinload(Category.transactions)
+    )
+    return session.exec(statement).scalars().first()
 
 
 @app.post("/categories", tags=["Categories"])
@@ -134,14 +196,20 @@ def category_delete(category_id: int, session=Depends(get_session)):
     return {"Success": True}
 
 
-@app.get("/budgets", tags=["Budgets"])
+@app.get("/budgets", tags=["Budgets"], response_model=List[BudgetRead])
 def budgets_list(session=Depends(get_session)) -> List[Budget]:
-    return session.exec(select(Budget)).scalars().all()
+    statement = select(Budget).options(
+        selectinload(Budget.transactions)
+    )
+    return session.exec(statement).scalars().all()
 
 
-@app.get("/budgets/{budget_id}", tags=["Budgets"])
+@app.get("/budgets/{budget_id}", tags=["Budgets"], response_model=BudgetRead)
 def budget_get(budget_id: int, session=Depends(get_session)) -> Budget:
-    return session.exec(select(Budget).where(Budget.id == budget_id)).scalars().first()
+    statement = select(Budget).where(Budget.id == budget_id).options(
+        selectinload(Budget.transactions)
+    )
+    return session.exec(statement).scalars().first()
 
 
 @app.get("/budget_transactions/{budget_id}", tags=["Budgets"])
@@ -156,9 +224,9 @@ def get_budget_transactions(budget_id: int, session=Depends(get_session)):
 
 
 @app.post("/budgets", tags=["Budgets"])
-def budget_create(budget: BudgetDefault, session=Depends(get_session)) -> TypedDict('Response',
-                                                                                    {"status": int, "data": Budget}):
-    db_budget = Budget.model_validate(budget)
+def budget_create(budget: BudgetDefault, user: User = Depends(get_current_user), session=Depends(get_session)) \
+        -> TypedDict('Response', {"status": int, "data": Budget}):
+    db_budget = Budget(**budget.model_dump(), user_login=user.login)
     session.add(db_budget)
     session.commit()
     session.refresh(db_budget)
@@ -195,14 +263,22 @@ def budget_delete(budget_id: int, session=Depends(get_session)):
     return {"Success": True}
 
 
-@app.get("/transactions", tags=["Transactions"])
+@app.get("/transactions", tags=["Transactions"], response_model=List[TransactionRead])
 def transactions_list(session=Depends(get_session)) -> List[Transaction]:
-    return session.exec(select(Transaction)).scalars().all()
+    statement = select(Transaction).options(
+        selectinload(Transaction.category),
+        selectinload(Transaction.budget)
+    )
+    return session.exec(statement).scalars().all()
 
 
-@app.get("/transactions/{transaction_id}", tags=["Transactions"])
+@app.get("/transactions/{transaction_id}", tags=["Transactions"], response_model=TransactionRead)
 def transaction_get(transaction_id: int, session=Depends(get_session)) -> Transaction:
-    return session.exec(select(Transaction).where(Transaction.id == transaction_id)).scalars().first()
+    statement = select(Transaction).where(Transaction.id == transaction_id).options(
+        selectinload(Transaction.category),
+        selectinload(Transaction.budget)
+    )
+    return session.exec(statement).scalars().first()
 
 
 @app.post("/transactions", tags=["Transactions"])
@@ -257,9 +333,9 @@ def account_get(account_id: int, session=Depends(get_session)) -> Account:
 
 
 @app.post("/accounts", tags=["Accounts"])
-def account_create(account: AccountDefault, session=Depends(get_session)) -> TypedDict('Response',
-                                                                                    {"status": int, "data": Account}):
-    db_account = Account.model_validate(account)
+def account_create(account: AccountDefault, user: User = Depends(get_current_user), session=Depends(get_session)) \
+        -> TypedDict('Response', {"status": int, "data": Account}):
+    db_account = Account(**account.model_dump(), user_login=user.login)
     session.add(db_account)
     session.commit()
     session.refresh(db_account)
