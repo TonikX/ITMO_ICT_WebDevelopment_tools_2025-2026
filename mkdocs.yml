@@ -1,7 +1,4 @@
 site_name: BookSharingWeb — отчёт
-theme:
-  name: material
-  language: ru
 
 nav:
   - ЛР1:
