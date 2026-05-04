@@ -1,0 +1,10 @@
+site_name: BookSharingWeb — отчёт
+
+nav:
+  - ЛР1:
+      - Отчёт: lr1/report.md
+      - Практика:
+          - Практика 1: practice/p1.md
+          - Практика 2: practice/p2.md
+          - Практика 3: practice/p3.md
+          - Дополнительное задание: practice/dop.md
