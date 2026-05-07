@@ -22,6 +22,7 @@ class UserPublic(BaseModel):
     id: int
     login: str
     email: str
+    tasks: List["TaskPublic"] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
@@ -119,3 +120,6 @@ class TaskDeadlineNear(BaseModel):
     title: str
     deadline: datetime
     priority: int
+
+
+UserPublic.model_rebuild()

@@ -1,11 +1,10 @@
 import os
 
+import app.models  # noqa: F401
 from alembic import context
+from app.connection import engine
 from dotenv import load_dotenv
 from sqlmodel import SQLModel
-
-from app.connection import engine
-import app.models  # noqa: F401
 
 config = context.config
 
@@ -13,8 +12,9 @@ target_metadata = SQLModel.metadata
 
 load_dotenv()
 db_url = os.environ.get("DB_ADMIN")
-if db_url is not None:
-    config.set_main_option("sqlalchemy.url", db_url)
+if not db_url:
+    raise RuntimeError("DB_ADMIN is not set")
+config.set_main_option("sqlalchemy.url", db_url)
 
 
 def run_migrations_offline() -> None:
