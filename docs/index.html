@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лабораторная работа 2</title>
+  <style>
+    body {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+      color: #1f2937;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+      background: #ffffff;
+    }
+
+    h1, h2, h3 {
+      color: #111827;
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin-bottom: 24px;
+      font-size: 36px;
+    }
+
+    h2 {
+      margin-top: 36px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 26px;
+    }
+
+    h3 {
+      margin-top: 28px;
+      font-size: 21px;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #f3f4f6;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.94em;
+    }
+
+    pre {
+      overflow-x: auto;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #111827;
+      color: #f9fafb;
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+
+    table {
+      width: 100%;
+      margin: 16px 0 24px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f9fafb;
+      font-weight: 650;
+    }
+
+    a {
+      color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <h1>Лабораторная работа 2</h1>
+
+  <h2>Тема</h2>
+  <p>Потоки, процессы и асинхронность в Python.</p>
+
+  <p>В работе реализованы две группы программ:</p>
+  <ul>
+    <li>вычисление суммы чисел с делением диапазона на параллельные части</li>
+    <li>параллельный парсинг веб-страниц с сохранением заголовков в базу данных</li>
+  </ul>
+
+  <h2>Задача 1. Сумма чисел</h2>
+  <p>Каждая программа содержит функцию <code>calculate_sum()</code> и делит диапазон на несколько независимых частей. Внутри <code>calculate_sum()</code> используется реальный перебор чисел в цикле, чтобы задача была CPU-bound и показывала разницу между потоками, процессами и асинхронностью.</p>
+
+  <p>По условию требуется сумма от <code>1</code> до <code>10_000_000_000_000</code>. Программы поддерживают такой запуск через <code>--limit 10000000000000</code>, но для практического замера в отчете используется <code>limit=100_000_000</code>, потому что полный перебор <code>10^13</code> чисел на обычном компьютере займет много времени.</p>
+
+  <h3>Threading</h3>
+  <p>Подход использует несколько потоков <code>threading.Thread</code>. Потоки удобны для задач ввода-вывода, но для CPU-bound вычислений в Python ограничены GIL. Поэтому несколько потоков не дают настоящего параллельного ускорения при суммировании чисел в цикле.</p>
+
+  <p>Команда запуска:</p>
+  <pre><code>python3 students/k3339/Zoteev_Maksim/Lr2/task1/threading_sum.py --workers 8</code></pre>
+
+  <p>Запуск с лимитом из задания:</p>
+  <pre><code>python3 students/k3339/Zoteev_Maksim/Lr2/task1/threading_sum.py --limit 10000000000000 --workers 8</code></pre>
+
+  <h3>Multiprocessing</h3>
+  <p>Подход использует <code>multiprocessing.Pool</code>. Процессы обходят ограничение GIL и подходят для тяжелых CPU-bound задач, потому что каждый процесс выполняет свою часть диапазона в отдельном интерпретаторе Python.</p>
+
+  <p>Команда запуска:</p>
+  <pre><code>python3 students/k3339/Zoteev_Maksim/Lr2/task1/multiprocessing_sum.py --workers 8</code></pre>
+
+  <p>Также был выполнен пробный запуск обычного multiprocessing-решения на полном лимите из задания без формул и упрощений:</p>
+  <pre><code>python3 students/k3339/Zoteev_Maksim/Lr2/task1/multiprocessing_sum.py --limit 10000000000000 --workers 8</code></pre>
+
+  <p>При замере <code>100_000_000</code> чисел multiprocessing выполнился за <code>0.275810s</code>, а <code>10_000_000_000_000</code> больше в <code>100_000</code> раз. Линейная оценка времени составляет около <code>27_581s</code>, то есть почти 8 часов.</p>
+
+  <h3>Asyncio</h3>
+  <p>Подход использует <code>asyncio.gather()</code> и корутины. Асинхронность не делает CPU-bound код параллельным, но хорошо подходит для конкурентного ожидания сетевых операций или диска. В этой программе корутины периодически отдают управление через <code>await asyncio.sleep(0)</code>, но сами вычисления все равно выполняются в одном потоке.</p>
+
+  <p>Команда запуска:</p>
+  <pre><code>python3 students/k3339/Zoteev_Maksim/Lr2/task1/async_sum.py --workers 8</code></pre>
+
+  <h3>Результаты задачи 1</h3>
+  <p>Тест выполнялся для <code>limit=100_000_000</code> и <code>workers=8</code>.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Подход</th>
+        <th>Время выполнения</th>
+        <th>Результат</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>threading</code></td>
+        <td><code>1.861233s</code></td>
+        <td><code>5000000050000000</code></td>
+      </tr>
+      <tr>
+        <td><code>multiprocessing</code></td>
+        <td><code>0.275810s</code></td>
+        <td><code>5000000050000000</code></td>
+      </tr>
+      <tr>
+        <td><code>asyncio</code></td>
+        <td><code>4.042659s</code></td>
+        <td><code>5000000050000000</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Задача 2. Парсинг страниц</h2>
+  <p>Каждая программа содержит функцию <code>parse_and_save(url)</code>. Функция загружает HTML, достает содержимое тега <code>&lt;title&gt;</code>, сохраняет результат в базу данных и выводит строку <code>url -&gt; title</code>.</p>
+
+  <p>Для совместимости со структурой лабораторной работы 1 используется таблица <code>interests</code>:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Поле</th>
+        <th>Назначение</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>id</code></td>
+        <td>первичный ключ</td>
+      </tr>
+      <tr>
+        <td><code>name</code></td>
+        <td>заголовок страницы</td>
+      </tr>
+      <tr>
+        <td><code>description</code></td>
+        <td>источник данных в формате <code>Parsed from &lt;url&gt;</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>По умолчанию используется локальная SQLite-база <code>task2/lab2_pages.sqlite3</code>.</p>
+
+  <h3>Threading Parser</h3>
+  <p>Потоки хорошо подходят для этой задачи, потому что большая часть времени тратится на ожидание HTTP-ответов. URL делятся между несколькими потоками, каждый поток последовательно обрабатывает свою часть списка.</p>
+
+  <h3>Multiprocessing Parser</h3>
+  <p>Процессы также выполняют запросы параллельно, но для сетевого ввода-вывода обычно дают лишние накладные расходы по сравнению с потоками или <code>asyncio</code>. Каждый процесс самостоятельно вызывает <code>parse_and_save(url)</code>.</p>
+
+  <h3>Async Parser</h3>
+  <p>Асинхронная версия использует <code>aiohttp</code> и <code>asyncio.gather()</code>. Все HTTP-запросы запускаются конкурентно в одном потоке, а запись в SQLite вынесена через <code>asyncio.to_thread()</code>, чтобы не блокировать event loop.</p>
+
+  <h3>Результаты задачи 2</h3>
+  <p>Тест выполнялся на 6 сайтах.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Подход</th>
+        <th>Время выполнения</th>
+        <th>Особенности</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>threading</code></td>
+        <td><code>1.089362s</code></td>
+        <td>простая реализация, эффективно для HTTP-запросов</td>
+      </tr>
+      <tr>
+        <td><code>multiprocessing</code></td>
+        <td><code>1.082675s</code></td>
+        <td>работает параллельно, но имеет накладные расходы на процессы</td>
+      </tr>
+      <tr>
+        <td><code>asyncio + aiohttp</code></td>
+        <td><code>1.144694s</code></td>
+        <td>один поток, конкурентные сетевые запросы</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Сравнение подходов</h2>
+  <p><code>threading</code> лучше подходит для задач ввода-вывода, потому что потоки могут ожидать сетевые ответы одновременно. Для CPU-bound кода потоки не дают настоящего параллелизма из-за GIL.</p>
+
+  <p><code>multiprocessing</code> подходит для тяжелых вычислений, потому что каждый процесс имеет отдельный интерпретатор Python и отдельный GIL. Недостаток подхода: более дорогой старт и обмен данными между процессами.</p>
+
+  <p><code>asyncio</code> подходит для большого количества сетевых операций. Оно не ускоряет вычисления само по себе, но позволяет эффективно переключаться между задачами, которые ожидают ввод-вывод.</p>
+
+  <p>В задаче 1 быстрее оказался <code>multiprocessing</code>, потому что суммирование в цикле является CPU-bound задачей и процессы действительно выполняют работу параллельно. <code>threading</code> не дает такого ускорения из-за GIL, а <code>asyncio</code> не предназначен для ускорения вычислений и в этом случае добавляет накладные расходы на переключение корутин. В задаче 2 все подходы показали близкое время, так как результат зависит от сети и скорости ответа сайтов. На большем количестве URL асинхронная версия обычно масштабируется лучше потоков и процессов.</p>
+</body>
+</html>
