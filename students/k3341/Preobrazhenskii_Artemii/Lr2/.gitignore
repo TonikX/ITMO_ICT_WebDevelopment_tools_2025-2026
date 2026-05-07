@@ -1,0 +1,8 @@
+.venv/
+.venv-mkdocs/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+lab-reports/.mkdocs-venv/
+.DS_Store
