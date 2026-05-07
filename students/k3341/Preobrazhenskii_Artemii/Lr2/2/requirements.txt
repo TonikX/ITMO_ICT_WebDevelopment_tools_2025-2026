@@ -1,0 +1,8 @@
+aiohttp
+beautifulsoup4
+python-dotenv
+requests
+sqlalchemy==2.0.36
+psycopg[binary]==3.1.18
+pydantic==2.10.3
+pydantic-settings==2.6.1
