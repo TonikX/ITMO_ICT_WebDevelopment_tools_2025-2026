@@ -1,0 +1,1 @@
+../../Lr2/docs/pages/lab2.md
