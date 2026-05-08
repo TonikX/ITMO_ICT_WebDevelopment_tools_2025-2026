@@ -1,7 +1,10 @@
 import re
 import sqlite3
+import time
 from html.parser import HTMLParser
 from pathlib import Path
+
+import aiosqlite
 
 
 DEFAULT_URLS = [
@@ -64,12 +67,46 @@ def init_db() -> Path:
     return path
 
 
-def save_title(url: str, title: str) -> None:
+def save_title(url: str, title: str) -> float:
     path = init_db()
 
+    started_at = time.perf_counter()
     with sqlite3.connect(path, timeout=30) as connection:
         connection.execute(
             "INSERT INTO interests (name, description) VALUES (?, ?)",
             (title[:255], f"Parsed from {url}"),
         )
         connection.commit()
+    return time.perf_counter() - started_at
+
+
+async def init_db_async() -> Path:
+    path = DEFAULT_DB_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    async with aiosqlite.connect(path) as connection:
+        await connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS interests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                description TEXT NOT NULL
+            )
+            """
+        )
+        await connection.commit()
+
+    return path
+
+
+async def save_title_async(url: str, title: str) -> float:
+    path = await init_db_async()
+
+    started_at = time.perf_counter()
+    async with aiosqlite.connect(path) as connection:
+        await connection.execute(
+            "INSERT INTO interests (name, description) VALUES (?, ?)",
+            (title[:255], f"Parsed from {url}"),
+        )
+        await connection.commit()
+    return time.perf_counter() - started_at

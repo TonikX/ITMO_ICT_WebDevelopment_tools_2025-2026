@@ -4,7 +4,7 @@ import time
 
 import aiohttp
 
-from common import DEFAULT_URLS, extract_title, init_db, save_title
+from common import DEFAULT_URLS, extract_title, init_db_async, save_title_async
 
 
 async def fetch_html(session: aiohttp.ClientSession, url: str) -> str:
@@ -16,20 +16,23 @@ async def fetch_html(session: aiohttp.ClientSession, url: str) -> str:
 async def parse_and_save(url: str, session: aiohttp.ClientSession) -> tuple[str, str]:
     html = await fetch_html(session, url)
     title = extract_title(html)
-    await asyncio.to_thread(save_title, url, title)
+    db_elapsed = await save_title_async(url, title)
     print(f"{url} -> {title}")
-    return url, title
+    return url, title, db_elapsed
 
 
 async def run(urls: list[str]) -> float:
-    init_db()
+    await init_db_async()
     started_at = time.perf_counter()
 
     headers = {"User-Agent": "Mozilla/5.0"}
     async with aiohttp.ClientSession(headers=headers) as session:
-        await asyncio.gather(*(parse_and_save(url, session) for url in urls))
+        results = await asyncio.gather(*(parse_and_save(url, session) for url in urls))
 
-    return time.perf_counter() - started_at
+    elapsed = time.perf_counter() - started_at
+    db_elapsed = sum(result[2] for result in results)
+    print(f"db_elapsed={db_elapsed:.6f}s")
+    return elapsed
 
 
 def main() -> None:

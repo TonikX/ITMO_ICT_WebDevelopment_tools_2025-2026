@@ -12,12 +12,12 @@ def fetch_html(url: str) -> str:
         return response.read().decode("utf-8", errors="replace")
 
 
-def parse_and_save(url: str) -> tuple[str, str]:
+def parse_and_save(url: str) -> tuple[str, str, float]:
     html = fetch_html(url)
     title = extract_title(html)
-    save_title(url, title)
+    db_elapsed = save_title(url, title)
     print(f"{url} -> {title}")
-    return url, title
+    return url, title, db_elapsed
 
 
 def main() -> None:
@@ -30,9 +30,11 @@ def main() -> None:
     started_at = time.perf_counter()
 
     with multiprocessing.Pool(processes=args.workers) as pool:
-        pool.map(parse_and_save, args.urls)
+        results = pool.map(parse_and_save, args.urls)
 
     elapsed = time.perf_counter() - started_at
+    db_elapsed = sum(result[2] for result in results)
+    print(f"db_elapsed={db_elapsed:.6f}s")
     print(f"elapsed={elapsed:.6f}s")
 
 
