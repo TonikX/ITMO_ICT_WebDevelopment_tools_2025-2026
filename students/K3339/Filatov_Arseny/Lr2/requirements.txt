@@ -1,0 +1,6 @@
+sqlmodel>=0.0.14
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+aiohttp>=3.9.0
+psycopg2-binary>=2.9.9
+asyncpg>=0.29.0
