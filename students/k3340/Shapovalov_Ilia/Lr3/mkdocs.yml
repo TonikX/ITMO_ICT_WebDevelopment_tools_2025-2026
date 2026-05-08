@@ -1,0 +1,6 @@
+site_name: Time Manager Lab 3
+theme:
+  name: material
+nav:
+  - Главная: index.md
+
