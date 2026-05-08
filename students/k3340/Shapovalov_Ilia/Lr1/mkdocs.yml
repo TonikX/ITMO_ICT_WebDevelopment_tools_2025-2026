@@ -1,0 +1,6 @@
+site_name: Time Manager API
+theme:
+  name: material
+nav:
+  - Главная: index.md
+
