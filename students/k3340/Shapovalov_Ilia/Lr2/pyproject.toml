@@ -1,0 +1,53 @@
+[project]
+name = "time-manager-lab2"
+version = "0.1.0"
+description = "Threading, multiprocessing and asyncio lab for web development tools course"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.2.13",
+    "pydantic-settings>=2.7.1",
+    "sqlalchemy>=2.0.44",
+]
+
+[project.scripts]
+lab2 = "time_manager_lab2.presentation.cli:main"
+lab2-sum-threading = "time_manager_lab2.programs.sum_threading:main"
+lab2-sum-multiprocessing = "time_manager_lab2.programs.sum_multiprocessing:main"
+lab2-sum-async = "time_manager_lab2.programs.sum_async:main"
+lab2-parse-threading = "time_manager_lab2.programs.parse_threading:main"
+lab2-parse-multiprocessing = "time_manager_lab2.programs.parse_multiprocessing:main"
+lab2-parse-async = "time_manager_lab2.programs.parse_async:main"
+
+[dependency-groups]
+dev = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.5.49",
+    "mypy>=1.19.0",
+    "pytest>=8.3.4",
+    "ruff>=0.14.11",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.23,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "ANN", "RUF"]
+ignore = ["ANN401"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
