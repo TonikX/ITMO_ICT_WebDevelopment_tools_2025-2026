@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from requests import RequestException
 
-from parser_service.parser import fetch
+from parser.parser import fetch
 
 app = FastAPI(title="Parser service")
 

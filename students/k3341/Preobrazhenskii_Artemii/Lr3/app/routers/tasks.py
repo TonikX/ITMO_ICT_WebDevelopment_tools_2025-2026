@@ -154,7 +154,7 @@ def parse_task(
 
     task = Task(
         user_id=user.id,
-        title=title[:255] or "Parsed task",
+        title=title[:255] or "",
         description=description if isinstance(description, str) else None,
         deadline=parsed_deadline,
         priority=max(1, min(5, priority)),

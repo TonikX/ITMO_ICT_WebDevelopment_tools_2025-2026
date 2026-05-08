@@ -52,7 +52,9 @@ services:
       dockerfile: docker/Dockerfile
     env_file:
       - ../.env
-    command: ["uvicorn", "parser_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "8001:8001"
+    command: ["uvicorn", "parser.main:app", "--host", "0.0.0.0", "--port", "8001"]
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war}
     depends_on:
