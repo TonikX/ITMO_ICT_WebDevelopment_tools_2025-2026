@@ -37,7 +37,7 @@ class Task(Base):
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     deadline = Column(DateTime(timezone=True), nullable=True)
-    priority = Column(Integer, nullable=False, default=1)
+    priority = Column(Integer, nullable=True)
 
     owner = relationship("User", back_populates="tasks")
     time_entries = relationship("TimeEntry", back_populates="task", cascade="all, delete-orphan")

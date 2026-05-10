@@ -33,12 +33,13 @@
 - `parser` — отдельный FastAPI сервис парсера (порт `8001`)
 - `redis` — брокер сообщений для очереди (порт `6379`)
 - `worker` — Celery worker, который читает задачи из Redis и выполняет их в фоне
+- `beat` — Celery Beat, периодическая задача `lr3.beat_heartbeat` раз в 15 минут (демонстрация `beat_schedule`)
 
 ![Docker Compose сервисы](assets/lab3/compose.png)
 
 ### Сервис парсера (HTTP)
 
-Парсер вынесен в отдельное FastAPI приложение. Эндпоинт `POST /parse` принимает JSON с `url`, делает HTTP-запрос к указанной странице, извлекает поля (`title`, `description`, `deadline`, `priority`) и возвращает их в ответе.
+Парсер вынесен в отдельное FastAPI приложение; модуль `parser/parser.py` совпадает с лабораторной 2 (`parse_fields`, `load_html_sync`, `load_html_async`). Эндпоинт `POST /parse` только синхронный: внутри вызывается `load_html_sync` (`requests` + `parse_fields`).
 
 Интерактивная документация сервиса парсера доступна по адресу `http://localhost:8001/docs`.
 
@@ -60,5 +61,9 @@
 - сохраняет результат в PostgreSQL как новую задачу пользователя
 
 В основном приложении добавлен эндпоинт `POST /tasks/parse-async`, который ставит задачу в очередь и возвращает `task_id` (идентификатор задачи в Celery). Результат выполнения можно увидеть позже через `GET /tasks`, когда воркер завершит обработку.
+
+В `app/celery_app.py` настроен `beat_schedule`: периодическая задача `lr3.beat_heartbeat` выполняется по cron каждые 15 минут (лог воркера). Задача `parse_url` в воркере выполняется полностью асинхронно: `aiohttp.ClientSession`, `load_html_async` к целевому URL и асинхронная запись в PostgreSQL (без HTTP-вызова сервиса парсера).
+
+Эндпоинт `POST /tasks/parse-async` объявлен как `async def`; постановка задачи в Celery выполняется через `asyncio.to_thread`, чтобы не блокировать event loop.
 
 ![Асинхронный парсинг через Celery](assets/lab3/async_parse.png)

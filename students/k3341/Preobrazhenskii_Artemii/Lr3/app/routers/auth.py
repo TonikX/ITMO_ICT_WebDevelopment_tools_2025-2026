@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.database import get_db
-from app.models.models import User
+from app.models.models import Task, TaskTag, User
 from app.schemas import LoginBody, TokenResponse, UserCreate, UserPublic
 from app.security import create_access_token, hash_password, verify_password
 
@@ -25,7 +26,16 @@ async def register(body: UserCreate, db: AsyncSession = Depends(get_db)) -> User
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Login taken") from None
     await db.refresh(user)
-    return UserPublic.model_validate(user)
+    stmt = (
+        select(User)
+        .where(User.id == user.id)
+        .options(
+            selectinload(User.tasks).selectinload(Task.time_entries),
+            selectinload(User.tasks).selectinload(Task.tag_links).selectinload(TaskTag.tag),
+        )
+    )
+    row = (await db.scalars(stmt)).one()
+    return UserPublic.model_validate(row)
 
 
 @router.post("/login", response_model=TokenResponse)

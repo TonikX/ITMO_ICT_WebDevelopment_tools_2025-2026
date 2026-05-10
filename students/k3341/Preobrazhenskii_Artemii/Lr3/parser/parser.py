@@ -1,39 +1,31 @@
-from datetime import datetime, timezone
+from html import unescape
 
+import aiohttp
 import requests
 from bs4 import BeautifulSoup
 
-USER_AGENT = "Mozilla/5.0"
 
-
-def extract_fields(html: str) -> tuple[str, str, datetime, int]:
-    soup = BeautifulSoup(html, "html.parser")
-
-    title = soup.title.get_text(strip=True)[:255] if soup.title else ""
-
-    meta = soup.find("meta", attrs={"property": "og:description"}) or soup.find(
-        "meta", attrs={"name": "description"}
-    )
-    description = meta.get("content", "") if meta else ""
-
-    rel = soup.find("relative-time")
-    if rel and rel.get("datetime"):
-        deadline = datetime.fromisoformat(rel["datetime"].replace("Z", "+00:00"))
+def parse_fields(page_html: str):
+    soup = BeautifulSoup(page_html, "html.parser")
+    link = soup.select_one('[data-testid="issue-pr-title-link"]')
+    if link:
+        title = link.get_text(" ", strip=True)
     else:
-        deadline = datetime.now(timezone.utc)
+        og = soup.find("meta", attrs={"property": "og:title"})
+        raw = og.get("content") if og else None
+        title = unescape(str(raw).strip()) if raw else ""
+        if not title and soup.title:
+            title = soup.title.get_text(strip=True)
+    return (title or "")[:255] or "(no title)"
 
-    counter = soup.find(class_="Counter")
-    digits = "".join(c for c in (counter.get_text() if counter else "") if c.isdigit())
-    priority = max(1, min(5, len(digits) or 1))
 
-    return title, description, deadline, priority
-
-
-def fetch(url: str) -> tuple[str, str, datetime, int]:
-    response = requests.get(
-        url,
-        headers={"User-Agent": USER_AGENT},
-        timeout=15,
-    )
+def load_html_sync(url: str):
+    response = requests.get(url, timeout=20)
     response.raise_for_status()
-    return extract_fields(response.text)
+    return parse_fields(response.text)
+
+
+async def load_html_async(session: aiohttp.ClientSession, url: str):
+    async with session.get(url, timeout=aiohttp.ClientTimeout(20)) as response:
+        response.raise_for_status()
+        return parse_fields(await response.text())

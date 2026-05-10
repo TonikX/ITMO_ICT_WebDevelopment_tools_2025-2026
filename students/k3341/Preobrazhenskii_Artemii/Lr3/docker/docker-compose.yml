@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-war}
+      POSTGRES_DB: ${POSTGRES_DB:-war_lr3}
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
@@ -34,7 +34,7 @@ services:
       - ../alembic:/app/alembic
       - ../alembic.ini:/app/alembic.ini:ro
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war_lr3}
       JWT_SECRET: ${JWT_SECRET:-secret}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
@@ -44,6 +44,8 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_started
+      parser:
         condition: service_started
 
   parser:
@@ -56,7 +58,7 @@ services:
       - "8001:8001"
     command: ["uvicorn", "parser.main:app", "--host", "0.0.0.0", "--port", "8001"]
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war_lr3}
     depends_on:
       db:
         condition: service_healthy
@@ -69,7 +71,7 @@ services:
       - ../.env
     command: ["celery", "-A", "app.celery_app:celery_app", "worker", "--loglevel=INFO"]
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-war_lr3}
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
@@ -77,8 +79,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-      parser:
-        condition: service_started
 
 volumes:
   pgdata:
+    name: preobrazhenskii_lr3_pgdata
