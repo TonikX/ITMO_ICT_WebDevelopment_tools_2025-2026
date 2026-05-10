@@ -1,66 +1,31 @@
-from datetime import datetime, timezone
+from html import unescape
 
 import aiohttp
 import requests
 from bs4 import BeautifulSoup
 
-USER_AGENT = "Mozilla/5.0"
 
-URLS = [
-    "https://github.com/python/cpython/issues",
-    "https://github.com/django/django/issues",
-    "https://github.com/pallets/flask/issues",
-    "https://github.com/fastapi/fastapi/issues",
-    "https://github.com/numpy/numpy/issues",
-    "https://github.com/pandas-dev/pandas/issues",
-    "https://github.com/pytorch/pytorch/issues",
-    "https://github.com/tensorflow/tensorflow/issues",
-    "https://github.com/scikit-learn/scikit-learn/issues",
-    "https://github.com/encode/httpx/issues",
-    "https://github.com/aio-libs/aiohttp/issues",
-    "https://github.com/sqlalchemy/sqlalchemy/issues",
-]
-
-
-def extract_fields(html):
-    soup = BeautifulSoup(html, "html.parser")
-
-    title = soup.title.get_text(strip=True)[:255] if soup.title else ""
-
-    meta = soup.find("meta", attrs={"property": "og:description"}) or soup.find(
-        "meta", attrs={"name": "description"}
-    )
-    description = meta.get("content", "") if meta else ""
-
-    rel = soup.find("relative-time")
-    if rel and rel.get("datetime"):
-        deadline = datetime.fromisoformat(rel["datetime"].replace("Z", "+00:00"))
+def parse_fields(page_html: str):
+    soup = BeautifulSoup(page_html, "html.parser")
+    link = soup.select_one('[data-testid="issue-pr-title-link"]')
+    if link:
+        title = link.get_text(" ", strip=True)
     else:
-        deadline = datetime.now(timezone.utc)
+        og = soup.find("meta", attrs={"property": "og:title"})
+        raw = og.get("content") if og else None
+        title = unescape(str(raw).strip()) if raw else ""
+        if not title and soup.title:
+            title = soup.title.get_text(strip=True)
+    return (title or "")[:255] or "(no title)"
 
-    counter = soup.find(class_="Counter")
-    digits = "".join(c for c in (counter.get_text() if counter else "") if c.isdigit())
-    priority = max(1, min(5, len(digits) or 1))
 
-    return title, description, deadline, priority
-
-
-def fetch(url):
-    response = requests.get(
-        url,
-        headers={"User-Agent": USER_AGENT},
-        timeout=15,
-    )
+def load_html_sync(url: str):
+    response = requests.get(url, timeout=20)
     response.raise_for_status()
-    return extract_fields(response.text)
+    return parse_fields(response.text)
 
 
-async def afetch(session, url):
-    async with session.get(
-        url,
-        headers={"User-Agent": USER_AGENT},
-        timeout=aiohttp.ClientTimeout(total=15),
-    ) as response:
+async def load_html_async(session: aiohttp.ClientSession, url: str):
+    async with session.get(url, timeout=aiohttp.ClientTimeout(20)) as response:
         response.raise_for_status()
-        html = await response.text()
-    return extract_fields(html)
+        return parse_fields(await response.text())

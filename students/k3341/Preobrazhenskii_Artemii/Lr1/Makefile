@@ -14,7 +14,7 @@ logs:
 	$(COMPOSE) logs -f
 
 shell:
-	$(COMPOSE) exec app sh
+	$(COMPOSE) exec db sh
 
 migrate:
 	$(COMPOSE) exec app alembic upgrade head

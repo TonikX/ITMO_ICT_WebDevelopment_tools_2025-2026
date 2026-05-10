@@ -98,7 +98,7 @@ class TaskPublic(BaseModel):
     title: str
     description: Optional[str]
     deadline: Optional[datetime]
-    priority: int
+    priority: Optional[int]
     tags: List[TaskTagNested]
     time_entries: List[TimeEntryPublic]
 
@@ -119,7 +119,7 @@ class TaskDeadlineNear(BaseModel):
     id: int
     title: str
     deadline: datetime
-    priority: int
+    priority: Optional[int]
 
 
 UserPublic.model_rebuild()

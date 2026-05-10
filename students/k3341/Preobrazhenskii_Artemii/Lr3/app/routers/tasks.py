@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
 import requests
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.celery_tasks import parse_url
 from app.db.database import get_db
@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 @router.post("", response_model=TaskPublic)
-def create_task(body: TaskCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+async def create_task(body: TaskCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     task = Task(
         user_id=user.id,
         title=body.title,
@@ -24,36 +24,34 @@ def create_task(body: TaskCreate, db: Session = Depends(get_db), user: User = De
         priority=body.priority,
     )
     db.add(task)
-    db.commit()
-    db.refresh(task)
+    await db.commit()
+    await db.refresh(task)
 
     for tag_id in body.tag_ids:
         db.add(TaskTag(task_id=task.id, tag_id=tag_id))
 
-    db.commit()
-    db.refresh(task)
+    await db.commit()
+    await db.refresh(task)
 
     return task
 
 
 @router.get("", response_model=list[TaskPublic])
-def list_tasks(
-    db: Session = Depends(get_db),
+async def list_tasks(
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    tasks = db.scalars(
-        select(Task).where(Task.user_id == user.id)
-    ).all()
+    tasks = (await db.scalars(select(Task).where(Task.user_id == user.id))).all()
     return tasks
 
 
 @router.get("/{task_id}", response_model=TaskPublic)
-def get_task(
+async def get_task(
     task_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    task = db.get(Task, task_id)
+    task = await db.get(Task, task_id)
 
     if not task or task.user_id != user.id:
         raise HTTPException(status_code=404, detail="Not found")
@@ -62,13 +60,13 @@ def get_task(
 
 
 @router.put("/{task_id}", response_model=TaskPublic)
-def update_task(
+async def update_task(
     task_id: int,
     body: TaskUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    task = db.get(Task, task_id)
+    task = await db.get(Task, task_id)
 
     if not task or task.user_id != user.id:
         raise HTTPException(status_code=404, detail="Not found")
@@ -78,52 +76,52 @@ def update_task(
     for key, value in data.items():
         setattr(task, key, value)
 
-    db.commit()
-    db.refresh(task)
+    await db.commit()
+    await db.refresh(task)
 
     return task
 
 
 @router.delete("/{task_id}")
-def delete_task(
+async def delete_task(
     task_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    task = db.get(Task, task_id)
+    task = await db.get(Task, task_id)
 
     if not task or task.user_id != user.id:
         raise HTTPException(status_code=404, detail="Not found")
 
-    db.delete(task)
-    db.commit()
+    await db.delete(task)
+    await db.commit()
 
     return {"ok": True}
 
 
 @router.post("/{task_id}/time", response_model=TaskPublic)
-def add_time(
+async def add_time(
     task_id: int,
     body: TimeAdd,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    task = db.get(Task, task_id)
+    task = await db.get(Task, task_id)
 
     if not task or task.user_id != user.id:
         raise HTTPException(status_code=404, detail="Not found")
 
     db.add(TimeEntry(task_id=task.id, minutes=body.minutes))
-    db.commit()
+    await db.commit()
 
-    db.refresh(task)
+    await db.refresh(task)
     return task
 
 
 @router.post("/parse", response_model=TaskPublic)
-def parse_task(
+async def parse_task(
     body: ParseRequest,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     try:
@@ -154,20 +152,20 @@ def parse_task(
 
     task = Task(
         user_id=user.id,
-        title=title[:255] or "",
+        title=title[:255] or "Parsed task",
         description=description if isinstance(description, str) else None,
         deadline=parsed_deadline,
         priority=max(1, min(5, priority)),
     )
     db.add(task)
-    db.commit()
-    db.refresh(task)
+    await db.commit()
+    await db.refresh(task)
 
     return task
 
 
 @router.post("/parse-async")
-def parse_task_async(
+async def parse_task_async(
     body: ParseRequest,
     user: User = Depends(get_current_user),
 ):
