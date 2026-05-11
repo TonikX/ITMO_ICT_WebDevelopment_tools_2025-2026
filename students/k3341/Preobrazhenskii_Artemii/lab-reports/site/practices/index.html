@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Практики 1.1–1.3 - Отчеты по лабораторным</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "\u041f\u0440\u0430\u043a\u0442\u0438\u043a\u0438 1.1\u20131.3";
+        var mkdocs_page_input_path = "practices.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Отчеты по лабораторным
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Главная</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../lab1/">Лабораторная работа 1</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../lab2/">Лабораторная работа 2</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Практики 1.1–1.3</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#11">Практика 1.1</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#12">Практика 1.2</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#13">Практика 1.3</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Отчеты по лабораторным</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Практики 1.1–1.3</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="1113">Практики 1.1–1.3</h1>
+<h2 id="11">Практика 1.1</h2>
+<p>Реализовано базовое приложение на FastAPI: маршрут <code>GET /</code>, временная «база» в памяти, CRUD для воинов и профессий, Pydantic-модели вынесены в <code>app/models.py</code>. Данные воинов содержат вложенный объект профессии и список умений. Проверял запросы через автодокументацию OpenAPI (список эндпоинтов и примеры тел запросов).</p>
+<p><img alt="" src="../assets/practices/1.png" /></p>
+<h2 id="12">Практика 1.2</h2>
+<p>Подключение к PostgreSQL через <code>app/connection.py</code>, модели SQLModel и связи «один-ко-многим» и «многие-ко-многим» через таблицу связи <code>skill_warrior_link</code>, эндпоинты переведены на сессию БД (<code>Depends(get_session)</code>). Добавлены API для умений, при запросе воина возвращаются вложенные профессия и умения. Для схемы БД настроены Alembic: <code>alembic/</code>, <code>alembic.ini</code>, при первом развёртывании выполняется <code>alembic upgrade head</code>. При старте приложения вызывается <code>init_db()</code> для создания таблиц, если их ещё нет (совместимо с уже применёнными миграциями).</p>
+<p>Переменная окружения для строки подключения: <code>DATABASE_URL</code> (см. <code>.env.example</code>).</p>
+<p><img alt="Практика 1.2 — БД, Alembic или запрос с вложенными сущностями" src="../assets/practices/2.png" /></p>
+<h2 id="13">Практика 1.3</h2>
+<p>На базе практики 1.2 добавлены: загрузка переменных из <code>.env</code> через <code>python-dotenv</code>, строка подключения в переменной <code>DB_ADMIN</code> в <code>app/connection.py</code>, файл <code>.gitignore</code> для исключения секретов, окружения и локальных файлов БД. В модели связи <code>SkillWarriorLink</code> добавлено поле <code>level</code>; миграции Alembic вынесены в каталог <code>alembic/</code> (ревизии <code>001_initial</code> и <code>002_skill_added</code>). Таблицы создаются только через миграции; при старте приложения <code>init_db()</code> не вызывается. Отдельно проверял, что без вызова <code>init_db</code> таблицы появляются только после <code>alembic upgrade head</code> и что секреты не попадают в репозиторий.</p>
+<p><img alt="Практика 1.3 — .env, DB_ADMIN или ревизии Alembic" src="../assets/practices/3.png" /></p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../lab2/" class="btn btn-neutral float-left" title="Лабораторная работа 2"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="../lab2/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

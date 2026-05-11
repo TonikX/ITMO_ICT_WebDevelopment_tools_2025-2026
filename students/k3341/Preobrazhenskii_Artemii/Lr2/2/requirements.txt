@@ -1,0 +1,7 @@
+aiohttp
+asyncpg
+beautifulsoup4
+psycopg2-binary
+python-dotenv
+requests
+urllib3<2
