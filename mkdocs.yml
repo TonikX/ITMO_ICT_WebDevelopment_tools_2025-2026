@@ -5,3 +5,4 @@ theme:
   name: material
 nav:
   - Lab 1: lab_1/index.md
+  - Lab 2: lab_2/index.md
