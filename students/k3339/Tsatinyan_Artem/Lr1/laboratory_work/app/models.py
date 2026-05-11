@@ -237,6 +237,16 @@ class BookReadWithGenres(BookRead):
     genre_links: list[GenreLinkRead] = Field(default_factory=list)
 
 
+class LibraryItemWithBookGenres(SQLModel):
+    id: int
+    condition: str
+    is_available: bool
+    notes: str
+    owner_id: int
+    book_id: int
+    book: Optional[BookReadWithGenres] = None
+
+
 class LibraryItemReadWithRelations(SQLModel):
     id: int
     condition: str
@@ -261,6 +271,10 @@ class ExchangeRequestReadWithRelations(ExchangeRequestRead):
     requester: Optional[UserRead] = None
     requested_item: Optional[LibraryItemReadWithRelations] = None
     offered_item: Optional[LibraryItemReadWithRelations] = None
+
+
+class UserLibraryProfileRead(UserRead):
+    library_items: list[LibraryItemWithBookGenres] = Field(default_factory=list)
 
 
 AuthResponse.model_rebuild()

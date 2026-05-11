@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 
 from app.db.connection import get_session
 from app.dependencies import get_current_user
-from app.models import User, UserRead, UserReadWithItems, UserUpdate
+from app.models import Book, BookGenreLink, LibraryItem, User, UserLibraryProfileRead, UserRead, UserReadWithItems, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -52,6 +53,24 @@ def users_deactivate_me(
 @router.get("/{user_id}", response_model=UserReadWithItems)
 def users_get(user_id: int, session: Session = Depends(get_session)) -> User:
     user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return user
+
+
+@router.get("/{user_id}/library", response_model=UserLibraryProfileRead)
+def users_library(user_id: int, session: Session = Depends(get_session)) -> User:
+    statement = (
+        select(User)
+        .where(User.id == user_id)
+        .options(
+            selectinload(User.library_items)
+            .selectinload(LibraryItem.book)
+            .selectinload(Book.genre_links)
+            .selectinload(BookGenreLink.genre)
+        )
+    )
+    user = session.exec(statement).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return user
