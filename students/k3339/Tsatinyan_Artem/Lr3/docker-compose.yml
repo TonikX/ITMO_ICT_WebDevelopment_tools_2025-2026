@@ -1,0 +1,87 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lr3_bookcrossing_db
+    environment:
+      POSTGRES_DB: bookcrossing_lab3
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bookcrossing_lab3"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: lr3_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  parser:
+    build:
+      context: ./parser_service
+    container_name: lr3_parser_service
+    environment:
+      DB_URL: postgresql://postgres:postgres@db:5432/bookcrossing_lab3
+      PARSER_REQUEST_TIMEOUT_SECONDS: 30
+    ports:
+      - "8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./api_service
+    container_name: lr3_fastapi
+    environment:
+      DB_URL: postgresql://postgres:postgres@db:5432/bookcrossing_lab3
+      SECRET_KEY: change-me-for-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      PARSER_SERVICE_URL: http://parser:8000
+      PARSER_REQUEST_TIMEOUT_SECONDS: 30
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      parser:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: ./api_service
+    container_name: lr3_celery_worker
+    command: celery -A app.tasks.celery_app worker --loglevel=INFO --pool=solo
+    environment:
+      DB_URL: postgresql://postgres:postgres@db:5432/bookcrossing_lab3
+      SECRET_KEY: change-me-for-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      PARSER_SERVICE_URL: http://parser:8000
+      PARSER_REQUEST_TIMEOUT_SECONDS: 30
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    depends_on:
+      db:
+        condition: service_healthy
+      parser:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
