@@ -1,0 +1,15 @@
+.venv
+venv
+__pycache__
+*.pyc
+.git
+.idea
+.env
+site
+practice_1
+practice_2
+practice_3
+task_2
+task_2_(из_lab-1)
+*.db
+.DS_Store
