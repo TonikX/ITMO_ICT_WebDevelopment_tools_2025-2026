@@ -1,0 +1,88 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: teamfinder_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d teamfinder_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  parser:
+    build:
+      context: .
+      dockerfile: parser_service/Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      DB_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/teamfinder_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A celery_app.celery:celery_app worker --loglevel=info
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PARSER_URL: http://parser:8001
+      DB_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/teamfinder_db
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      parser:
+        condition: service_started
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A celery_app.celery:celery_app beat --loglevel=info
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PARSER_URL: http://parser:8001
+      PARSER_HEALTH_CHECK_INTERVAL_SECONDS: ${PARSER_HEALTH_CHECK_INTERVAL_SECONDS:-300}
+    depends_on:
+      redis:
+        condition: service_healthy
+      parser:
+        condition: service_started
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DB_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/teamfinder_db
+      SECRET_KEY: ${SECRET_KEY}
+      PARSER_URL: http://parser:8001
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      parser:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

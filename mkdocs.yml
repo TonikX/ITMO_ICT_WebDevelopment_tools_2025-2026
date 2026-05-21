@@ -1,0 +1,16 @@
+site_name: Лабораторная работа 3
+site_url: https://egorr-gubanov.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
+repo_url: https://github.com/egorr-gubanov/ITMO_ICT_WebDevelopment_tools_2025-2026
+repo_name: ITMO_ICT_WebDevelopment_tools_2025-2026
+theme:
+  name: material
+  language: ru
+nav:
+  - Главная: index.md
+  - Архитектура: architecture.md
+  - Docker: docker.md
+  - Сервис парсера: parser_service.md
+  - Вызов парсера из API: api_integration.md
+  - Celery и Redis: celery.md
+  - Запуск и проверка: running.md
+  - Заключение: conclusion.md

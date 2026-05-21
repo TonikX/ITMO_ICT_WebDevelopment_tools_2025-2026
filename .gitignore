@@ -1,0 +1,12 @@
+.env
+*.env
+__pycache__/
+*.pyc
+venv/
+.venv/
+.idea/
+.vscode/
+site/
+.DS_Store
+task_2/
+task_2_*/
