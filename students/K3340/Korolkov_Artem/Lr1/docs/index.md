@@ -14,6 +14,8 @@
 - Практика 2: [папка `Pr2`](https://github.com/ArtemKorolkov/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/main/Pr2), [коммиты `Pr2`](https://github.com/ArtemKorolkov/ITMO_ICT_WebDevelopment_tools_2025-2026/commits/main/?path=Pr2)
 - Практика 3: [папка `Pr3`](https://github.com/ArtemKorolkov/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/main/Pr3), [коммиты `Pr3`](https://github.com/ArtemKorolkov/ITMO_ICT_WebDevelopment_tools_2025-2026/commits/main/?path=Pr3)
 - Лабораторная работа 1: [папка `Lr1`](https://github.com/ArtemKorolkov/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/main/Lr1), [коммиты `Lr1`](https://github.com/ArtemKorolkov/ITMO_ICT_WebDevelopment_tools_2025-2026/commits/main/?path=Lr1)
+- Лабораторная работа 2: `students/K3340/Korolkov_Artem/Lr2`
+- Лабораторная работа 3: `students/K3340/Korolkov_Artem/Lr3`
 
 ---
 
@@ -254,3 +256,106 @@ python async_parser.py
 - I/O-bound: массовый парсинг веб-страниц и запись результатов в БД.
 
 Это показывает практические различия между потоками, процессами и асинхронной моделью в Python.
+
+---
+
+# Отчет по лабораторной работе 3
+
+## Лабораторная 3 (Docker, интеграция парсера, Celery + Redis)
+
+### Расположение проекта
+
+- Папка: `students/K3340/Korolkov_Artem/Lr3`
+- Подпроекты:
+  - `api/` — FastAPI-приложение из ЛР1 + маршруты парсинга + Celery
+  - `parser/` — отдельный HTTP-сервис парсера
+  - `docker-compose.yml` — оркестрация всех контейнеров
+
+### Задание 1. Docker: FastAPI, PostgreSQL, парсер
+
+**Требование:** упаковать приложение ЛР1, БД и парсер ЛР2 в контейнеры, вызвать парсер по HTTP, описать Dockerfile и `docker-compose.yml`.
+
+**Реализация:**
+
+- `parser/main.py` — FastAPI с `POST /parse?url=...` (загрузка страницы, извлечение `<title>`, запись в таблицу `tag`).
+- `parser/core.py` — логика парсинга и сохранения в PostgreSQL (адаптация ЛР2).
+- `parser/Dockerfile` — образ на `python:3.12-slim`, установка зависимостей, запуск `uvicorn` на порту `8001`.
+- `api/Dockerfile` — образ API с миграциями Alembic при старте (`entrypoint.sh`).
+- `docker-compose.yml` — сервисы `db`, `parser`, `api`, `redis`, `celery_worker`.
+
+Запуск:
+
+```bash
+cd students/K3340/Korolkov_Artem/Lr3
+docker compose up --build
+```
+
+Проверка парсера напрямую:
+
+```bash
+curl -X POST "http://localhost:8001/parse?url=https://example.com"
+```
+
+### Задание 2. Вызов парсера из FastAPI (синхронно)
+
+**Требование:** эндпоинт в основном API принимает URL, вызывает парсер в отдельном контейнере и возвращает результат.
+
+**Реализация:**
+
+- Файл `api/app/routers/parse.py`, маршрут `POST /parse/sync`.
+- Переменная окружения `PARSER_URL` (в Docker: `http://parser:8001`).
+- HTTP-клиент `httpx` отправляет запрос в `POST {PARSER_URL}/parse`.
+
+Проверка:
+
+```bash
+curl -X POST "http://localhost:8000/parse/sync?url=https://example.com"
+```
+
+### Задание 3. Вызов парсера через очередь (Celery + Redis)
+
+**Требование:** добавить Celery и Redis, фоновую задачу парсинга, сервисы в Compose, эндпоинт постановки задачи в очередь.
+
+**Реализация:**
+
+- Зависимости: `celery[redis]`, `redis` в `api/requirements.txt`.
+- `api/app/celery_app.py` — конфигурация Celery (брокер и backend — Redis).
+- `api/app/tasks.py` — задача `parse_url_task`, вызывает парсер по HTTP.
+- `api/app/routers/parse.py`:
+  - `POST /parse/async` — ставит задачу в очередь, возвращает `task_id`;
+  - `GET /parse/async/{task_id}` — статус и результат.
+- В `docker-compose.yml`: сервисы `redis` и `celery_worker`.
+
+Проверка:
+
+```bash
+curl -X POST "http://localhost:8000/parse/async?url=https://www.python.org"
+# ответ: {"task_id": "...", "status": "PENDING", ...}
+
+curl "http://localhost:8000/parse/async/<task_id>"
+# после выполнения: status SUCCESS и result с данными парсинга
+```
+
+Проверка Redis:
+
+```bash
+docker compose exec redis redis-cli ping
+docker compose exec redis redis-cli keys "*"
+```
+
+### Ключевые файлы
+
+| Файл | Назначение |
+|------|------------|
+| `docker-compose.yml` | Оркестрация контейнеров и переменные окружения |
+| `api/Dockerfile` | Сборка образа основного API |
+| `api/entrypoint.sh` | Миграции Alembic + запуск Uvicorn |
+| `api/app/routers/parse.py` | Эндпоинты синхронного и асинхронного парсинга |
+| `api/app/celery_app.py` | Настройка Celery |
+| `api/app/tasks.py` | Фоновая задача парсинга |
+| `parser/main.py` | HTTP API парсера |
+| `parser/core.py` | Парсинг HTML и INSERT в `tag` |
+
+### Итог по ЛР3
+
+Реализована микросервисная схема: основное приложение, отдельный парсер и PostgreSQL в Docker, синхронная интеграция по HTTP и асинхронная обработка через Celery с Redis как брокером сообщений.

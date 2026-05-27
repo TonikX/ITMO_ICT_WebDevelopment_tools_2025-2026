@@ -1,0 +1,10 @@
+__pycache__
+*.pyc
+.env
+.venv
+venv
+Lib
+Scripts
+pyvenv.cfg
+*.bat
+*.ps1
