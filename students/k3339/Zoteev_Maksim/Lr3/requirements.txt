@@ -1,0 +1,13 @@
+fastapi[all]
+sqlmodel
+asyncpg
+psycopg2-binary
+greenlet
+alembic
+python-dotenv
+pydantic-settings
+PyJWT
+passlib[bcrypt]
+httpx
+celery
+redis
