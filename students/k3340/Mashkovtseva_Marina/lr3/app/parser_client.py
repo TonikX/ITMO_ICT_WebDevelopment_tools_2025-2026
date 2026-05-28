@@ -12,18 +12,12 @@ def send_to_parser(url: str):
     )
 
     data = response.json()
-
     db = SessionLocal()
-
     page = ParsedPage(
         url=data["url"],
         title=data["title"]
     )
-
     db.add(page)
-
     db.commit()
-
     db.close()
-
     return data

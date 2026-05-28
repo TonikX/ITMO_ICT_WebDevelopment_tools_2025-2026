@@ -10,7 +10,5 @@ celery = Celery(
 
 @celery.task
 def parse_task(url: str):
-
     result = send_to_parser(url)
-
     return result
