@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лабораторная работа 3</title>
+  <style>
+    body {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+      color: #1f2937;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+      background: #ffffff;
+    }
+
+    h1, h2, h3 {
+      color: #111827;
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin-bottom: 24px;
+      font-size: 36px;
+    }
+
+    h2 {
+      margin-top: 36px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 26px;
+    }
+
+    h3 {
+      margin-top: 28px;
+      font-size: 21px;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #f3f4f6;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.94em;
+    }
+
+    pre {
+      overflow-x: auto;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #111827;
+      color: #f9fafb;
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+
+    table {
+      width: 100%;
+      margin: 16px 0 24px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f9fafb;
+      font-weight: 650;
+    }
+
+    a {
+      color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <h1>Лабораторная работа 3</h1>
+
+  <h2>Тема</h2>
+  <p>Упаковка FastAPI приложения в Docker, работа с источниками данных и очереди.</p>
+
+  <p>В работе используется приложение из лабораторной работы 1 (Travel Partner Finder API) и парсер заголовков страниц из лабораторной работы 2. Всё это упаковано в Docker и дополнено вызовом парсера по HTTP и через очередь задач Celery + Redis.</p>
+
+  <h2>Архитектура</h2>
+  <p>Система состоит из пяти контейнеров, объединённых в одну сеть через <code>docker-compose</code>:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Сервис</th>
+        <th>Назначение</th>
+        <th>Порт</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>postgres</code></td>
+        <td>база данных из ЛР1 (таблица <code>interests</code> и др.)</td>
+        <td><code>5432</code></td>
+      </tr>
+      <tr>
+        <td><code>redis</code></td>
+        <td>брокер сообщений и хранилище результатов Celery</td>
+        <td><code>6379</code></td>
+      </tr>
+      <tr>
+        <td><code>parser</code></td>
+        <td>отдельное FastAPI-приложение с парсером (<code>POST /parse</code>)</td>
+        <td><code>8001</code></td>
+      </tr>
+      <tr>
+        <td><code>app</code></td>
+        <td>основное FastAPI-приложение с API</td>
+        <td><code>8000</code></td>
+      </tr>
+      <tr>
+        <td><code>celery_worker</code></td>
+        <td>воркер Celery, обрабатывает задачи парсинга в фоне</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Схема вызова парсера:</p>
+  <ul>
+    <li><strong>синхронно</strong>: клиент → <code>app</code> → HTTP-запрос в <code>parser</code> → сохранение в <code>postgres</code> → ответ клиенту;</li>
+    <li><strong>через очередь</strong>: клиент → <code>app</code> ставит задачу в <code>redis</code> → <code>celery_worker</code> забирает задачу → HTTP-запрос в <code>parser</code> → сохранение в <code>postgres</code>; клиент отдельно запрашивает результат по <code>task_id</code>.</li>
+  </ul>
+
+  <h2>Подзадача 1. Docker</h2>
+
+  <h3>Сервис-парсер</h3>
+  <p>Парсер вынесен в отдельное приложение <code>parser_service/</code>. Логика извлечения заголовка (<code>&lt;title&gt;</code>) взята из ЛР2 (<code>TitleParser</code> на базе стандартного <code>html.parser</code>). Сервис предоставляет один эндпоинт:</p>
+  <pre><code>POST /parse
+{ "url": "https://example.com" }
+-&gt; { "url": "https://example.com", "title": "Example Domain" }</code></pre>
+
+  <h3>Dockerfile основного приложения</h3>
+  <p>Файл <code>Dockerfile</code>: базовый образ <code>python:3.13-slim</code>, установка зависимостей из <code>requirements.txt</code>, копирование кода приложения и запуск через <code>uvicorn</code>.</p>
+
+  <h3>Dockerfile парсера</h3>
+  <p>Файл <code>Dockerfile.parser</code>: отдельный образ только с зависимостями парсера (<code>fastapi</code>, <code>requests</code>), запуск <code>uvicorn parser_service.main:app</code> на порту <code>8001</code>.</p>
+
+  <h3>docker-compose</h3>
+  <p>Файл <code>docker-compose.yml</code> описывает все сервисы, их зависимости (<code>depends_on</code> с ожиданием <code>postgres</code> через <code>healthcheck</code>) и переменные окружения.</p>
+  <p>Все пароли и секреты вынесены в файл <code>.env</code> (см. <code>.env.example</code>) и подставляются в compose через <code>${...}</code>, поэтому в репозиторий секреты не попадают.</p>
+
+  <p>Запуск всей системы:</p>
+  <pre><code>cp .env.example .env   # при необходимости поправить значения
+docker compose up -d --build</code></pre>
+
+  <p>Таблицы базы данных создаются автоматически при старте <code>app</code> (через <code>SQLModel.metadata.create_all</code> в <code>lifespan</code>).</p>
+
+  <h2>Подзадача 2. Вызов парсера из FastAPI (синхронно)</h2>
+  <p>В основное приложение добавлен роутер <code>app/api/routes/parser.py</code>.</p>
+  <p>Эндпоинт <code>POST /parser/sync</code> принимает URL от клиента, отправляет HTTP-запрос в контейнер <code>parser</code>, сохраняет полученный заголовок в таблицу <code>interests</code> и возвращает результат клиенту:</p>
+  <pre><code>curl -X POST http://localhost:8000/parser/sync \
+  -H 'Content-Type: application/json' \
+  -d '{"url": "https://example.com"}'</code></pre>
+
+  <p>Ответ:</p>
+  <pre><code>{"url": "https://example.com", "title": "Example Domain", "interest_id": 1}</code></pre>
+
+  <p>Если сервис-парсер недоступен или возвращает ошибку, эндпоинт отдаёт <code>502</code> с описанием проблемы.</p>
+
+  <h2>Подзадача 3. Вызов парсера через очередь (Celery + Redis)</h2>
+
+  <h3>Настройка Celery</h3>
+  <ul>
+    <li><code>app/celery_app.py</code> — экземпляр Celery с брокером и backend на Redis.</li>
+    <li><code>app/tasks.py</code> — задача <code>parse_and_save_task(url)</code>: вызывает сервис-парсер по HTTP и сохраняет заголовок в базу данных.</li>
+  </ul>
+  <p>В <code>docker-compose.yml</code> добавлены сервисы <code>redis</code> и <code>celery_worker</code> (запускается командой <code>celery -A app.celery_app.celery_app worker</code>).</p>
+
+  <h3>Эндпоинты</h3>
+  <p><code>POST /parser/async</code> ставит задачу в очередь и сразу возвращает <code>task_id</code>:</p>
+  <pre><code>curl -X POST http://localhost:8000/parser/async \
+  -H 'Content-Type: application/json' \
+  -d '{"url": "https://www.python.org"}'</code></pre>
+  <pre><code>{"task_id": "863d509e-9878-43f5-b9ae-d516fe292804", "status": "queued"}</code></pre>
+
+  <p><code>GET /parser/result/{task_id}</code> возвращает текущий статус и результат задачи:</p>
+  <pre><code>{
+  "task_id": "863d509e-9878-43f5-b9ae-d516fe292804",
+  "status": "SUCCESS",
+  "result": {"url": "https://www.python.org", "title": "Welcome to Python.org", "interest_id": 2},
+  "error": null
+}</code></pre>
+
+  <h2>Асинхронная работа с базой данных</h2>
+  <p>Весь доступ к базе данных выполнен асинхронно через <code>asyncio</code> (а не через очередь):</p>
+  <ul>
+    <li>драйвер <code>asyncpg</code> и строка подключения вида <code>postgresql+asyncpg://...</code>;</li>
+    <li>движок создаётся через <code>create_async_engine</code>, сессии — через <code>AsyncSession</code> из <code>sqlmodel.ext.asyncio</code> (см. <code>app/db/session.py</code>);</li>
+    <li>все обработчики FastAPI объявлены как <code>async def</code> и используют <code>await session.exec(...)</code>, <code>await session.get(...)</code>, <code>await session.commit()</code>, <code>await session.refresh(...)</code>;</li>
+    <li>HTTP-запросы к сервису-парсеру в синхронном эндпоинте выполняются через <code>httpx.AsyncClient</code>, чтобы не блокировать event loop;</li>
+    <li>сессии создаются с <code>expire_on_commit=False</code> — иначе после <code>commit()</code> обращение к атрибутам объекта вызвало бы синхронную дозагрузку из БД, что недопустимо в async-контексте;</li>
+    <li>скрипт наполнения данными <code>seed.py</code> тоже переписан на <code>AsyncSession</code> и запускается через <code>asyncio.run</code>.</li>
+  </ul>
+  <p>Celery-воркер — синхронный процесс, поэтому в задаче асинхронная работа с БД оборачивается в <code>asyncio.run</code> (см. <code>app/tasks.py</code>).</p>
+  <p>Миграции Alembic выполняются синхронным драйвером, поэтому в <code>migrations/env.py</code> из строки подключения убирается <code>+asyncpg</code>.</p>
+
+  <h2>Проверка результата</h2>
+  <p>После выполнения обоих вариантов парсинга заголовки сохраняются в Postgres и доступны через API из ЛР1:</p>
+  <pre><code>curl http://localhost:8000/interests</code></pre>
+  <pre><code>[
+  {"id": 1, "name": "Example Domain", "description": "Parsed from https://example.com"},
+  {"id": 2, "name": "Welcome to Python.org", "description": "Parsed from https://www.python.org"}
+]</code></pre>
+
+  <h2>Вывод</h2>
+  <p>Приложение, база данных и парсер упакованы в Docker и управляются одним <code>docker-compose</code> файлом. Парсер вынесен в отдельный сервис и вызывается из основного приложения двумя способами: синхронно (клиент ждёт ответ) и асинхронно через очередь Celery + Redis (задача выполняется в фоне, результат запрашивается отдельно по <code>task_id</code>). Очередь полезна для длительных операций, так как не блокирует основное приложение и позволяет масштабировать обработку добавлением воркеров.</p>
+</body>
+</html>
