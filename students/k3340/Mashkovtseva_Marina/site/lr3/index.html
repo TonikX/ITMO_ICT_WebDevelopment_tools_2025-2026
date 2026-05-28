@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="../img/favicon.ico">
+        <title>Лабораторная работа 3 - Лабораторные работы — Машковцева Марина</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/fontawesome.min.css" rel="stylesheet">
+        <link href="../css/brands.min.css" rel="stylesheet">
+        <link href="../css/solid.min.css" rel="stylesheet">
+        <link href="../css/v4-font-face.min.css" rel="stylesheet">
+        <link href="../css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" >
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" disabled>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="..">Лабораторные работы — Машковцева Марина</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href=".." class="nav-link">Главная</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../lr1/" class="nav-link">Лабораторная работа 1</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../lr2/" class="nav-link">Лабораторная работа 2</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="./" class="nav-link active" aria-current="page">Лабораторная работа 3</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#mkdocs_search_modal">
+                                <i class="fa fa-search"></i> Search
+                            </a>
+                        </li>
+                            <li class="nav-item">
+                                <a rel="prev" href="../lr2/" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" class="nav-link disabled">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#3-docker-fastapi" class="nav-link">Лабораторная работа 3. Docker, FastAPI, базы данных и очереди задач</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#_1" class="nav-link">Описание проекта</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#_2" class="nav-link">Архитектура системы</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#1-docker" class="nav-link">Подзадача 1. Docker и развертывание системы</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#2-http" class="nav-link">Подзадача 2. Вызов парсера через HTTP</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#3-celery-redis" class="nav-link">Подзадача 3. Асинхронная обработка через очередь (Celery + Redis)</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#_3" class="nav-link">Вывод</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="3-docker-fastapi">Лабораторная работа 3. Docker, FastAPI, базы данных и очереди задач</h1>
+<p><strong>Цель:</strong><br />
+Научиться упаковывать FastAPI приложение в Docker, работать с базой данных PostgreSQL, реализовать парсер веб-страниц и запускать его как через HTTP, так и через очередь задач (Celery + Redis).</p>
+<p><strong>Студент:</strong> Машковцева Марина  </p>
+<p><strong>GitHub репозиторий:</strong> https://github.com/Marinchanka/ITMO_ICT_WebDevelopment_tools_2025-2026  </p>
+<hr />
+<h2 id="_1">Описание проекта</h2>
+<p>В рамках лабораторной работы было разработано распределённое приложение, состоящее из нескольких сервисов:</p>
+<ul>
+<li>FastAPI приложение (основной API)</li>
+<li>сервис парсинга веб-страниц (parser)</li>
+<li>база данных PostgreSQL</li>
+<li>брокер сообщений Redis</li>
+<li>Celery worker для фоновой обработки задач</li>
+</ul>
+<p>Все сервисы запускаются с помощью Docker Compose в единой сети.</p>
+<hr />
+<h2 id="_2">Архитектура системы</h2>
+<p>Приложение работает по следующей схеме:</p>
+<ol>
+<li>Пользователь отправляет запрос в FastAPI</li>
+<li>FastAPI либо:</li>
+<li>напрямую вызывает сервис парсера через HTTP</li>
+<li>либо отправляет задачу в очередь Celery</li>
+<li>Parser сервис получает URL и извлекает данные со страницы</li>
+<li>Результат сохраняется в PostgreSQL</li>
+<li>Celery выполняет задачи асинхронно через Redis</li>
+</ol>
+<hr />
+<h2 id="1-docker">Подзадача 1. Docker и развертывание системы</h2>
+<p>Для каждого компонента создан Docker-контейнер:</p>
+<ul>
+<li>FastAPI приложение</li>
+<li>Parser сервис</li>
+<li>PostgreSQL база данных</li>
+<li>Redis</li>
+</ul>
+<p>Файл <code>docker-compose.yml</code> позволяет запускать всю систему одной командой.</p>
+<hr />
+<h2 id="2-http">Подзадача 2. Вызов парсера через HTTP</h2>
+<p>FastAPI содержит endpoint:</p>
+<ul>
+<li><code>POST /parse</code></li>
+</ul>
+<p>Он принимает URL, отправляет его в сервис парсера и возвращает результат.</p>
+<p>Пример ответа:</p>
+<pre><code class="language-json">{
+  &quot;url&quot;: &quot;https://example.com&quot;,
+  &quot;title&quot;: &quot;Example Domain&quot;
+}
+</code></pre>
+<p>Также добавлен endpoint:</p>
+<ul>
+<li><code>GET /pages</code></li>
+</ul>
+<p>Он позволяет получить все сохранённые результаты из базы данных.</p>
+<hr />
+<h2 id="3-celery-redis">Подзадача 3. Асинхронная обработка через очередь (Celery + Redis)</h2>
+<p>Для фоновой обработки добавлен Celery worker.</p>
+<p>Работа системы:</p>
+<ol>
+<li>FastAPI получает запрос /parse_async</li>
+<li>Создаётся задача Celery</li>
+<li>Redis хранит очередь задач</li>
+<li>Celery worker выполняет парсинг в фоне</li>
+<li>Результат сохраняется в базу данных</li>
+</ol>
+<p>Пример асинхронного запроса</p>
+<pre><code class="language-json">{
+  &quot;message&quot;: &quot;Task started&quot;,
+  &quot;task_id&quot;: &quot;abc123&quot;
+}
+</code></pre>
+<h2 id="_3">Вывод</h2>
+<p>В ходе работы было создано распределённое приложение с использованием контейнеризации и очередей задач.</p>
+<p>Docker позволил объединить все сервисы в единую систему и упростил развертывание.</p>
+<p>Celery и Redis обеспечили возможность выполнения долгих задач в фоне без блокировки API.</p>
+<p>Парсер работает как отдельный сервис, что повышает модульность системы и облегчает её масштабирование.</p></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = "..",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="../js/base.js"></script>
+        <script src="../search/main.js"></script>
+
+        <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchModalLabel">Search</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>From here you can search these documents. Enter your search terms below.</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" placeholder="Search..." id="mkdocs-search-query" title="Type search term here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No results found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div><div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>
