@@ -1,7 +1,7 @@
 import asyncio
 import time
 
-N = 10_000_000
+N = 10000000
 TASKS = 4
 
 async def calculate_sum(start, end):

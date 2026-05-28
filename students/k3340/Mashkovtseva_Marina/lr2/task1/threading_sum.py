@@ -1,7 +1,7 @@
 import threading
 import time
 
-N = 10_000_000
+N = 10000000
 THREADS = 4
 results = []
 lock = threading.Lock()

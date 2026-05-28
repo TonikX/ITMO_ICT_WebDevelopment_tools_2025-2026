@@ -1,7 +1,7 @@
 import multiprocessing
 import time
 
-N = 10_000_000
+N = 1000000000
 PROCESSES = 4
 
 def calculate_sum(start, end, queue):
