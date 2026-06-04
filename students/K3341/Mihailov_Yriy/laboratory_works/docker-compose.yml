@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: time_manager_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./dbs/postgres-data:/var/lib/postgresql/data
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: time_manager_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_network
+
+  fastapi_app:
+    build:
+      context: ./Lab_1
+      dockerfile: Dockerfile
+    container_name: time_manager_fastapi
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./Lab_1:/app
+      - ./.env:/app/.env
+    env_file:
+      - .env
+    environment:
+      - DB_URL=postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    command: >
+      sh -c "
+        alembic upgrade head &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+    networks:
+      - app_network
+
+  parser_service:
+    build:
+      context: ./Lab_2
+      dockerfile: Dockerfile
+    container_name: time_manager_parser
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./Lab_2:/app
+      - ./.env:/app/.env
+    env_file:
+      - .env
+    environment:
+      - DB_URL=postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - REDIS_URL=redis://redis:6379/0
+    command: uvicorn parser_api:app --host 0.0.0.0 --port 8001 --reload
+    networks:
+      - app_network
+
+  celery_worker:
+    build:
+      context: ./Lab_2
+      dockerfile: Dockerfile
+    container_name: time_manager_celery
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./Lab_2:/app
+      - ./.env:/app/.env
+    env_file:
+      - .env
+    environment:
+      - DB_URL=postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - REDIS_URL=redis://redis:6379/0
+    command: celery -A celery_app worker --loglevel=info
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge
