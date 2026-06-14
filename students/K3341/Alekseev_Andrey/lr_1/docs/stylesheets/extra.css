@@ -1,0 +1,63 @@
+:root {
+  --pf-border: rgba(148, 163, 184, 0.28);
+  --pf-muted: #64748b;
+}
+
+[data-md-color-scheme="slate"] {
+  --pf-border: rgba(148, 163, 184, 0.22);
+  --pf-muted: #94a3b8;
+}
+
+.md-header {
+  box-shadow: none;
+}
+
+.md-main__inner {
+  margin-top: 1.2rem;
+}
+
+.md-typeset h1 {
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.md-typeset h2 {
+  margin-top: 2rem;
+  font-weight: 750;
+}
+
+.md-typeset .md-button {
+  border-radius: 6px;
+}
+
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid.cards > ol > li {
+  border-color: var(--pf-border);
+  border-radius: 8px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid.cards > ol > li:hover {
+  border-color: var(--md-accent-fg-color);
+  box-shadow: 0 0.5rem 1.4rem rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.md-typeset table:not([class]) {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--md-default-fg-color--lightest);
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset code {
+  border-radius: 4px;
+}
+
+.md-typeset blockquote {
+  color: var(--pf-muted);
+}
