@@ -1,0 +1,7 @@
+site_name: ITMO Web Programming Labs
+site_url: https://ezhidzee.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
+repo_url: https://github.com/Ezhidzee/ITMO_ICT_WebDevelopment_tools_2025-2026
+theme:
+  name: material
+nav:
+  - Lab 1: lab_1/index.md
