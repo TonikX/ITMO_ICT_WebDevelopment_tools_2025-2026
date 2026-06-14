@@ -1,0 +1,33 @@
+site_name: Малахов Алексей — ИКТ Веб-разработка
+site_url: https://alexzomai.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
+docs_dir: docs
+
+theme:
+  name: material
+  language: ru
+  palette:
+    scheme: default
+    primary: indigo
+    accent: indigo
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+
+nav:
+  - ЛР1 — Тайм-менеджер (FastAPI):
+    - Главная: index.md
+    - Модели: models.md
+    - Эндпоинты: endpoints.md
+    - БД и миграции: db.md
+    - Аутентификация: auth.md
+    - Практики: practices.md
+  - ЛР2 — Параллелизм в Python:
+    - Главная: lr2/index.md
+    - Задание 1 — Сумма чисел: lr2/task1.md
+    - Задание 2 — Парсинг: lr2/task2.md
+  - ЛР3 — Docker и парсер-сервис:
+    - Главная: lr3/index.md
+    - Docker и docker-compose: lr3/docker.md
+    - Парсер-сервис: lr3/parser-service.md
+    - Эндпоинт /parse в API: lr3/parse-endpoint.md
