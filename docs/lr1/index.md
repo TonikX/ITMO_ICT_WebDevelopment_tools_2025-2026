@@ -1,6 +1,6 @@
 # Лабораторная работа 1. Реализация серверного приложения FastAPI
 
-Папка с выполненными практиками [здесь](https://github.com/euuuuuukov/ITMO_ICT_WebDevelopment_tools_2025-2026/blob/main/students/k3341/kovalenko_evgenii/lr1/pr).
+Папка с выполненными практиками [здесь](https://github.com/viktoriaskk/ITMO_ICT_WebDevelopment_tools_2025-2026/blob/main/students/k3341/Skoblilova_Viktoria/lr1/pr).
 
 <details>
 
