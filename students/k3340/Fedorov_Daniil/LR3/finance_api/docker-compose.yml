@@ -1,0 +1,79 @@
+services:
+  db:
+    image: postgres:16
+    container_name: finance_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: finance_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d finance_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+
+  redis:
+    image: redis:7
+    container_name: finance_redis
+    ports:
+      - "6379:6379"
+
+  api:
+    build: .
+    container_name: finance_api
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment:
+      DB_ADMIN: postgresql://postgres:password@db:5432/finance_db
+      DB_ADMIN_ASYNC: postgresql+asyncpg://postgres:password@db:5432/finance_db
+      SECRET_KEY: finance_secret_key
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      PARSER_SERVICE_URL: http://parser:8001
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      parser:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  parser:
+    build: .
+    container_name: finance_parser
+    command: uvicorn parser_service.main:app --host 0.0.0.0 --port 8001
+    environment:
+      DB_ADMIN: postgresql://postgres:password@db:5432/finance_db
+      DB_ADMIN_ASYNC: postgresql+asyncpg://postgres:password@db:5432/finance_db
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  celery_worker:
+    build: .
+    container_name: finance_celery_worker
+    command: celery -A celery_worker.celery_app:app worker --loglevel=info
+    environment:
+      DB_ADMIN: postgresql://postgres:password@db:5432/finance_db
+      DB_ADMIN_ASYNC: postgresql+asyncpg://postgres:password@db:5432/finance_db
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  postgres_data:
