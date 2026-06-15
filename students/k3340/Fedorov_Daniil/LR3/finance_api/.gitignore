@@ -1,0 +1,8 @@
+.venv
+__pycache__
+.idea
+.vscode
+.DS_Store
+*.env
+.pytest_cache
+migrations/versions/__pycache__
