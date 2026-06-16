@@ -4,7 +4,6 @@ from typing import List, Optional, TYPE_CHECKING
 if TYPE_CHECKING:
     from .teams import Team
 
-# Определяем модель связи здесь
 class TeamUserLink(SQLModel, table=True):
     team_id: Optional[int] = Field(
         default=None, foreign_key="team.id", primary_key=True
@@ -38,4 +37,4 @@ class UserUpdate(SQLModel):
     email: Optional[str] = None
     full_name: Optional[str] = None
     contact_number: Optional[str] = None
-    password: Optional[str] = None # Это поле нужно для смены пароля
+    password: Optional[str] = None
