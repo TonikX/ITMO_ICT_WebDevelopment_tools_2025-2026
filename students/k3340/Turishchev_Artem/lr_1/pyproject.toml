@@ -1,11 +1,13 @@
 [project]
-name = "hackathon-fastapi-practice-1"
+name = ""
 version = "0.1.0"
-description = "Practice 1.1 FastAPI app for a hackathon management system"
+description = ""
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi[standard]>=0.115.0",
+    "psycopg2-binary>=2.9.12",
+    "sqlmodel>=0.0.38",
 ]
 
 [tool.uv]
