@@ -1,0 +1,14 @@
+fastapi[all]
+sqlmodel
+sqlalchemy>=2.0.0
+asyncpg 
+psycopg2-binary
+alembic
+python-dotenv
+python-jose[cryptography]
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+taskiq
+taskiq-redis
+taskiq-fastapi
+httpx

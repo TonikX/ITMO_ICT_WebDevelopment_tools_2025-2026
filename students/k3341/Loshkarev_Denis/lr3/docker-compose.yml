@@ -1,0 +1,78 @@
+services:
+  db:
+    image: postgres:15
+    container_name: hackathon_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: hackathon_app
+    volumes:
+      - .:/code
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      - db
+      - redis
+
+  adminer:
+    container_name: adminer
+    image: adminer
+    restart: always
+    ports:
+      - "1000:8080"
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+
+  parser:
+    build:
+      context: ./parser_app
+    container_name: parser
+    ports:
+      - "8002:8000"
+    restart: always
+
+  worker:
+    build: .
+    container_name: worker
+    command: taskiq worker app.tkq:broker app.tasks --fs-discover
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - REDIS_HOST=redis
+    depends_on:
+      - redis
+      - db
+
+  scheduler:
+    build: .
+    container_name: scheduler
+    command: taskiq scheduler app.tkq:scheduler
+    environment:
+      - REDIS_HOST=redis
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      - redis
+      - db
+      - worker
+
+volumes:
+  postgres_data:
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16
