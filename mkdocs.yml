@@ -1,0 +1,12 @@
+site_name: Камалов Руслан, К3341
+site_description: Отчеты по лабораторным работам по дисциплине "Средства Web-программирования"
+docs_dir: students/k3341/Kamalov_Ruslan/docs
+site_dir: site
+theme:
+  name: mkdocs
+  language: ru
+nav:
+  - Главная: index.md
+  - Лабораторная 1: lr1_report.md
+  - Лабораторная 2: lr2_report.md
+  - Лабораторная 3: lr3_report.md
