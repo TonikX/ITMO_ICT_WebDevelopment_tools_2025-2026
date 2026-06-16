@@ -3,7 +3,7 @@ from typing import List
 from fastapi import Depends, FastAPI, HTTPException
 from sqlmodel import Session, select
 
-from database import get_session, init_db
+from database import get_session
 from models import (
     Hackathon,
     HackathonCreate,
@@ -32,12 +32,7 @@ from models import (
     UserUpdate,
 )
 
-app = FastAPI(title="Hackathon Management API - Practice 2")
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    init_db()
+app = FastAPI(title="Hackathon Management API - Practice 3")
 
 
 @app.get("/")

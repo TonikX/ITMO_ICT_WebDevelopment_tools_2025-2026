@@ -1,11 +1,14 @@
 import os
 from collections.abc import Generator
 
+from dotenv import load_dotenv
 from sqlmodel import SQLModel, Session, create_engine
 
 
+load_dotenv()
+
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
+    "DB_ADMIN",
     "postgresql://postgres:postgres@localhost:5432/hackathon_db",
 )
 
