@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
+from async_parser import run_async_parsing
 from auth import (
     create_access_token,
     get_current_user,
@@ -13,6 +14,7 @@ from auth import (
     verify_password,
 )
 from database import get_session
+from multiprocessing_parser import run_multiprocessing_parsing
 from models import (
     ChangePassword,
     Evaluation,
@@ -29,6 +31,8 @@ from models import (
     ParticipantRegistrationCreate,
     ParticipantRegistrationRead,
     ParticipantRegistrationReadWithUser,
+    ParseRunResponse,
+    ParseUrlsRequest,
     RegistrationStatus,
     Submission,
     SubmissionCreate,
@@ -58,6 +62,7 @@ from models import (
     UserRole,
     UserUpdate,
 )
+from threading_parser import run_threading_parsing
 
 app = FastAPI(title="Hackathon Management API - Final")
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -106,6 +111,29 @@ def ensure_approved_registration(hackathon_id: int, user_id: int, session: Sessi
 @app.get("/")
 def hello() -> str:
     return "Hackathon Management API"
+
+
+def _validate_urls(urls: List[str]) -> None:
+    if not urls:
+        raise HTTPException(status_code=400, detail="URL list must not be empty")
+
+
+@app.post("/parsing/threading", response_model=ParseRunResponse)
+def parse_with_threading(data: ParseUrlsRequest) -> dict:
+    _validate_urls(data.urls)
+    return run_threading_parsing(data.urls)
+
+
+@app.post("/parsing/multiprocessing", response_model=ParseRunResponse)
+def parse_with_multiprocessing(data: ParseUrlsRequest) -> dict:
+    _validate_urls(data.urls)
+    return run_multiprocessing_parsing(data.urls)
+
+
+@app.post("/parsing/async", response_model=ParseRunResponse)
+async def parse_with_async(data: ParseUrlsRequest) -> dict:
+    _validate_urls(data.urls)
+    return await run_async_parsing(data.urls)
 
 
 @app.post("/auth/register", response_model=UserRead)
