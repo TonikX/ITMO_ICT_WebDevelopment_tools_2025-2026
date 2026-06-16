@@ -40,7 +40,6 @@ async def get_current_user(
 
 @router.post("/register", response_model=UserRead)
 async def register(user_data: UserCreate, session: AsyncSession = Depends(get_async_session)):
-    """Регистрация нового пользователя"""
     result = await session.execute(select(User).where(User.username == user_data.username))
     if result.scalars().first():
         raise HTTPException(status_code=400, detail="Username уже занят")
@@ -65,7 +64,6 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(), 
     session: AsyncSession = Depends(get_async_session)
 ):
-    """Вход и получение JWT токена"""
     result = await session.execute(select(User).where(User.username == form_data.username))
     user = result.scalars().first()
     
@@ -81,7 +79,6 @@ async def login(
 
 @router.get("/me", response_model=UserRead)
 async def get_me(current_user: User = Depends(get_current_user)):
-    """Получение информации о текущем пользователе (требует токен)"""
     return current_user
 
 @router.get("/users", response_model=List[UserRead])
@@ -89,7 +86,6 @@ async def get_all_users(
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user)
 ):
-    """Получение списка всех пользователей (требует токен)"""
     result = await session.execute(select(User))
     return result.scalars().all()
 
@@ -99,7 +95,6 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_async_session)
 ):
-    """Смена пароля текущего пользователя (требует токен)"""
     if not new_password_data.password:
         raise HTTPException(status_code=400, detail="Новый пароль не указан")
     

@@ -20,7 +20,6 @@ async def create_team(data: TeamCreate, session: AsyncSession = Depends(get_asyn
 
 @router.post("/join")
 async def join_team(team_id: int, user_id: int, role: str = "developer", session: AsyncSession = Depends(get_async_session)):
-    """Добавление участника в команду (Many-to-Many с доп. полем)"""
     link = TeamUserLink(team_id=team_id, user_id=user_id, role_in_team=role)
     session.add(link)
     await session.commit()
@@ -31,7 +30,6 @@ async def submit_project(
     data: SubmissionCreate, 
     session: AsyncSession = Depends(get_async_session),
     user: User = Depends(get_current_user)):
-    """Загрузка работы"""
     submission = Submission.model_validate(data)
     session.add(submission)
     await session.commit()
@@ -40,7 +38,6 @@ async def submit_project(
 
 @router.get("/{team_id}", response_model=None)
 async def get_team_info(team_id: int, session: AsyncSession = Depends(get_async_session)):
-    """Получение инфо о команде со списком участников (вложенность)"""
     result = await session.execute(
         select(Team).where(Team.id == team_id).options(selectinload(Team.members))
     )

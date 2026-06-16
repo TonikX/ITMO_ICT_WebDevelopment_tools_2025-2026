@@ -15,13 +15,12 @@ class HackathonBase(SQLModel):
 class Hackathon(HackathonBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     
-    # One-to-Many: У одного хакатона много задач
     tasks: List["Task"] = Relationship(back_populates="hackathon")
 
 class TaskBase(SQLModel):
     title: str
     description: str
-    criteria: str  # Критерии оценки
+    criteria: str 
     
 class Task(TaskBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -29,11 +28,10 @@ class Task(TaskBase, table=True):
     hackathon_id: int = Field(foreign_key="hackathon.id")
     hackathon: Hackathon = Relationship(back_populates="tasks")
     
-    # One-to-Many: На одну задачу может быть много решений от разных команд
     submissions: List["Submission"] = Relationship(back_populates="task")
 
 class SubmissionBase(SQLModel):
-    project_url: str  # Ссылка на GitHub/прототип
+    project_url: str  
     comment: Optional[str] = None
 
 class Submission(SubmissionBase, table=True):
@@ -47,7 +45,6 @@ class Submission(SubmissionBase, table=True):
     team: "Team" = Relationship(back_populates="submissions")
     task: Task = Relationship(back_populates="submissions")
 
-# --- Pydantic модели для API ---
 
 class HackathonCreate(HackathonBase):
     pass
@@ -72,7 +69,6 @@ class SubmissionRead(SubmissionBase):
     team_id: int
     task_id: int
 
-# Схемы для отображения вложенных объектов (требование лабы)
 class TaskRead(TaskBase):
     id: int
 

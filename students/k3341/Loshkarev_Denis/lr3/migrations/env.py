@@ -12,6 +12,7 @@ from sqlmodel import SQLModel
 from app.models.users import User, TeamUserLink
 from app.models.teams import Team
 from app.models.hackathons import Hackathon, Task, Submission
+from app.models.parser import ParsedPage
 
 # Загружаем переменные окружения
 load_dotenv()

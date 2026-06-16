@@ -14,7 +14,6 @@ class TeamBase(SQLModel):
 class Team(TeamBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     
-    # link_model=TeamUserLink (тоже без кавычек)
     members: List["User"] = Relationship(back_populates="teams", link_model=TeamUserLink)
     submissions: List["Submission"] = Relationship(back_populates="team")
 
