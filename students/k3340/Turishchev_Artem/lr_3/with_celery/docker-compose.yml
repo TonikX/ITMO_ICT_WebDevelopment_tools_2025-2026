@@ -1,0 +1,105 @@
+services:
+  api:
+    build:
+      context: ./app
+    container_name: lr3_celery_api
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      THREADING_PARSER_URL: http://threading-parser:8001/parse
+      MULTIPROCESSING_PARSER_URL: http://multiprocessing-parser:8001/parse
+      ASYNC_PARSER_URL: http://async-parser:8001/parse
+    ports:
+      - "8000:8000"
+    depends_on:
+      threading-parser:
+        condition: service_started
+      multiprocessing-parser:
+        condition: service_started
+      async-parser:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  celery-worker:
+    build:
+      context: ./app
+    container_name: lr3_celery_worker
+    command: celery -A celery_app.celery_app worker --loglevel=info
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      THREADING_PARSER_URL: http://threading-parser:8001/parse
+      MULTIPROCESSING_PARSER_URL: http://multiprocessing-parser:8001/parse
+      ASYNC_PARSER_URL: http://async-parser:8001/parse
+    depends_on:
+      redis:
+        condition: service_started
+      threading-parser:
+        condition: service_started
+      multiprocessing-parser:
+        condition: service_started
+      async-parser:
+        condition: service_started
+
+  threading-parser:
+    build:
+      context: ./parser
+    container_name: lr3_celery_threading_parser
+    environment:
+      DB_ADMIN: postgresql://postgres:postgres@postgres:5432/hackathon_db
+      PARSER_MODE: threading
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  multiprocessing-parser:
+    build:
+      context: ./parser
+    container_name: lr3_celery_multiprocessing_parser
+    environment:
+      DB_ADMIN: postgresql://postgres:postgres@postgres:5432/hackathon_db
+      PARSER_MODE: multiprocessing
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  async-parser:
+    build:
+      context: ./parser
+    container_name: lr3_celery_async_parser
+    environment:
+      DB_ADMIN: postgresql://postgres:postgres@postgres:5432/hackathon_db
+      PARSER_MODE: async
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: lr3_celery_postgres
+    environment:
+      POSTGRES_DB: hackathon_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - lr3_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hackathon_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: lr3_celery_redis
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  lr3_postgres_data:
