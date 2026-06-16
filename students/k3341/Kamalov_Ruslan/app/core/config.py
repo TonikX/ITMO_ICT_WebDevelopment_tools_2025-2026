@@ -1,0 +1,21 @@
+from functools import lru_cache
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class Settings:
+    database_url: str = os.getenv("DATABASE_URL", "sqlite:///./bookcrossing.db")
+    jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "change-me")
+    jwt_algorithm: str = os.getenv("JWT_ALGORITHM", "HS256")
+    access_token_expire_minutes: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+    parser_service_url: str = os.getenv("PARSER_SERVICE_URL", "http://localhost:8001")
+    celery_broker_url: str = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
+    celery_result_backend: str = os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:6379/1")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
