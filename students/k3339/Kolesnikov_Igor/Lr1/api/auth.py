@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session, select
 
-from auth.security import hash_password
+from auth.security import create_access_token, hash_password, verify_password
 from database.connection import get_session
 from models import User
-from schemas import UserCreate, UserPublic
+from schemas import Token, UserCreate, UserPublic
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -32,3 +33,21 @@ def register(data: UserCreate, session: Session = Depends(get_session)) -> User:
     session.commit()
     session.refresh(user)
     return user
+
+
+@router.post("/login", response_model=Token)
+def login(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    session: Session = Depends(get_session),
+) -> Token:
+    user = session.exec(
+        select(User).where(User.username == form_data.username)
+    ).first()
+    if not user or not verify_password(form_data.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    access_token = create_access_token(subject=user.id)
+    return Token(access_token=access_token, token_type="bearer")
