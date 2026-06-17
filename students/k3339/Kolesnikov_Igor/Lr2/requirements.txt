@@ -1,0 +1,8 @@
+aiohttp==3.14.1
+alembic==1.18.4
+beautifulsoup4==4.15.0
+psycopg2-binary==2.9.12
+python-dotenv==1.2.2
+requests==2.34.2
+SQLAlchemy==2.0.51
+sqlmodel==0.0.38
