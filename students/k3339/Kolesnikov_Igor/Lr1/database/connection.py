@@ -1,6 +1,9 @@
 import os
 
+from dotenv import load_dotenv
 from sqlmodel import Session, SQLModel, create_engine
+
+load_dotenv()
 
 DB_URL = os.getenv("DB_URL", "postgresql://localhost/finance_db")
 
