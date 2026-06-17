@@ -1,11 +1,16 @@
 """Отдельный микросервис парсера (FastAPI)."""
 from fastapi import FastAPI, HTTPException
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from fastapi_app.database.connection import init_db
 from parser_service.parser import parse_and_save
 
-app = FastAPI(title="Parser Service — Lab 3")
+# docs_url=None — отдаём Swagger из локальной статики, без обращения к CDN.
+app = FastAPI(title="Parser Service — Lab 3", docs_url=None, redoc_url=None)
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 class ParseRequest(BaseModel):
@@ -22,6 +27,17 @@ class ParseResult(BaseModel):
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+
+
+@app.get("/docs", include_in_schema=False)
+def custom_swagger_ui() -> object:
+    return get_swagger_ui_html(
+        openapi_url=app.openapi_url,
+        title=f"{app.title} — Swagger UI",
+        swagger_js_url="/static/swagger-ui-bundle.js",
+        swagger_css_url="/static/swagger-ui.css",
+        swagger_favicon_url="/static/favicon.png",
+    )
 
 
 @app.get("/health")
