@@ -117,6 +117,14 @@ CRUD реализован для `Category`, `Tag`, `Transaction`:
 | POST   | `/transactions`           | создать операцию               |
 | PUT    | `/transactions/{id}`      | обновить операцию              |
 | DELETE | `/transactions/{id}`      | удалить операцию               |
+| POST   | `/transactions/{id}/tags` | привязать тег с `importance_level` |
+| GET    | `/transactions/{id}/tags` | теги операции с `importance_level` |
+| DELETE | `/transactions/{id}/tags/{tag_id}` | отвязать тег          |
 
-Детальный ответ `GET /transactions/{id}` возвращает вложенные `category` и `tags`
-(через `response_model=TransactionReadDetailed`).
+Вложенные объекты:
+- `GET /transactions/{id}` — `category` (many-to-one) и `tags` (many-to-many),
+  через `response_model=TransactionReadDetailed`;
+- `GET /categories/{id}` — список `transactions` категории (one-to-many),
+  через `response_model=CategoryReadDetailed`;
+- `GET /transactions/{id}/tags` — теги с полем ассоциативной сущности
+  `importance_level` (`TransactionTagLink`).

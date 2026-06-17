@@ -45,3 +45,24 @@ class TransactionRead(SQLModel):
 class TransactionReadDetailed(TransactionRead):
     category: Optional[CategoryRead] = None
     tags: list[TagRead] = []
+
+
+class CategoryReadDetailed(CategoryRead):
+    """Категория со списком своих операций (one-to-many)."""
+
+    transactions: list[TransactionRead] = []
+
+
+class TransactionTagAttach(SQLModel):
+    """Тело запроса для привязки тега к операции (many-to-many + доп. поле)."""
+
+    tag_id: int
+    importance_level: int = 1
+
+
+class TagLinkRead(SQLModel):
+    """Тег в составе операции вместе с полем ассоциативной сущности."""
+
+    tag_id: int
+    name: str
+    importance_level: int

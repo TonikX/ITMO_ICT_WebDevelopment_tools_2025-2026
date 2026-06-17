@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 
 from database.connection import get_session
 from models import Category
-from schemas import CategoryCreate, CategoryRead
+from schemas import CategoryCreate, CategoryRead, CategoryReadDetailed
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -13,7 +13,7 @@ def list_categories(session: Session = Depends(get_session)):
     return session.exec(select(Category)).all()
 
 
-@router.get("/{category_id}", response_model=CategoryRead)
+@router.get("/{category_id}", response_model=CategoryReadDetailed)
 def get_category(category_id: int, session: Session = Depends(get_session)):
     category = session.get(Category, category_id)
     if not category:
