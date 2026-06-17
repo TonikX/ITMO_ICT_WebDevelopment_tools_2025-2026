@@ -1,8 +1,43 @@
+from datetime import datetime
 from typing import Optional
 
 from sqlmodel import SQLModel
 
 from models.transaction import TransactionType
+
+
+# ------------------------- User -------------------------
+class UserCreate(SQLModel):
+    username: str
+    email: str
+    password: str
+
+
+class UserRead(SQLModel):
+    id: int
+    username: str
+    email: str
+    is_active: bool
+    created_at: datetime
+
+
+# Безопасная (публичная) схема ответа — без hashed_password
+class UserPublic(SQLModel):
+    id: int
+    username: str
+    email: str
+    is_active: bool
+    created_at: datetime
+
+
+class PasswordChange(SQLModel):
+    old_password: str
+    new_password: str
+
+
+class Token(SQLModel):
+    access_token: str
+    token_type: str = "bearer"
 
 
 class CategoryCreate(SQLModel):
