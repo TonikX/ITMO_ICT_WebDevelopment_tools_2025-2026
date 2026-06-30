@@ -1,0 +1,14 @@
+# Сборка mkdocs
+docs_site/site/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Базы данных SQLite (создаются при запуске, в репозиторий не входят)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
