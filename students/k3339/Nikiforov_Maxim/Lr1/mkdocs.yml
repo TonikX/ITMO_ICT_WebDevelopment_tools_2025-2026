@@ -1,0 +1,16 @@
+site_name: Лабораторная работа 1 — Никифоров Максим
+site_description: FastAPI-сервис управления личными финансами
+
+theme:
+  name: material
+  language: ru
+
+nav:
+  - Отчёт: index.md
+
+markdown_extensions:
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
+
