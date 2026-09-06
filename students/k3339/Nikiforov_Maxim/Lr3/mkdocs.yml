@@ -1,0 +1,16 @@
+site_name: Лабораторная работа 3 — Никифоров Максим
+site_description: Docker, HTTP parser-service, Celery и Redis
+
+theme:
+  name: material
+  language: ru
+
+nav:
+  - Отчёт: index.md
+
+markdown_extensions:
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
+
