@@ -1,0 +1,16 @@
+site_name: Лабораторная работа 2 — Никифоров Максим
+site_description: Потоки, процессы и асинхронность в Python
+
+theme:
+  name: material
+  language: ru
+
+nav:
+  - Отчёт: index.md
+
+markdown_extensions:
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
+
