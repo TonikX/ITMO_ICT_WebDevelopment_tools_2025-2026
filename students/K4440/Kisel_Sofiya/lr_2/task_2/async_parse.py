@@ -2,7 +2,7 @@
 Задача 2 — Параллельный парсинг с помощью asyncio (async/await).
 
 asyncio — это однопоточная конкурентность: один поток переключается между
-задачами в момент ожидания I/O. Для HTTP используется httpx (async),
+задачами в момент ожидания I/O. Для HTTP используется aiohttp (async),
 для БД — AsyncSession с драйвером asyncpg (postgresql+asyncpg://).
 """
 
@@ -83,8 +83,8 @@ async def parse_and_save(url: str, client: aiohttp.ClientSession) -> None:
 
 async def main() -> None:
     """Запускает все корутины параллельно через asyncio.gather."""
-    # Один клиент httpx на все запросы — переиспользует TCP-соединения
-    # User-Agent имитирует браузер: некоторые сайты (banki.ru) блокируют python-httpx
+    # Один клиент aiohttp на все запросы — переиспользует TCP-соединения
+    # User-Agent имитирует браузер: некоторые сайты (banki.ru) блокируют python-aiohttp
     headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'}
     async with aiohttp.ClientSession(headers=headers) as client:
         # gather запускает все корутины одновременно и ждёт завершения каждой
