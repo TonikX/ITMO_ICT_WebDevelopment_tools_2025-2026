@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ЛР3 · Docker, источники данных и очереди — Проскуряков Роман</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand">
+    <span class="sub">ИТМО · k3339</span>
+    <span class="name">Проскуряков Роман</span>
+    <span class="bar"></span>
+  </div>
+
+  <div class="rail-group">
+    <div class="rail-title">Отчёты</div>
+    <nav class="rail-nav">
+      <a href="index.html"><span class="idx">00</span> Обзор</a>
+      <a href="lr1.html"><span class="idx">01</span> Personal Finance API</a>
+      <a href="lr2.html"><span class="idx">02</span> Потоки · процессы · async</a>
+      <a href="lr3.html" class="current"><span class="idx">03</span> Docker и очереди</a>
+    </nav>
+  </div>
+
+  <div class="rail-group toc-group">
+    <div class="rail-title">На странице</div>
+    <nav class="toc">
+      <a href="#result">01 · Что получилось</a>
+      <a href="#run">02 · Запуск и проверка</a>
+      <a href="#task">03 · Что требовалось</a>
+      <a href="#design">04 · Устройство</a>
+      <a href="#code">05 · Разбор кода</a>
+      <a href="#api">06 · Данные и API</a>
+      <a href="#outcome">07 · Выводы</a>
+    </nav>
+  </div>
+
+  <div class="rail-foot">
+    Лабораторная работа 3<br />
+    Контейнеры и очередь задач
+  </div>
+</aside>
+
+<main class="sheet">
+
+  <header class="masthead">
+    <div class="eyebrow">Лабораторная работа 03</div>
+    <h1>Docker, источники данных и очереди</h1>
+    <p class="lead">
+      Personal Finance API из ЛР1, парсер из ЛР2 и очередь фоновых задач — всё разложено по
+      контейнерам и поднимается одной командой. Парсер стал отдельным сервисом со своим HTTP-API,
+      а долгие разборы страниц уехали в Celery.
+    </p>
+    <div class="tagline">
+      <span class="chip acc">Docker Compose</span>
+      <span class="chip acc">Celery</span>
+      <span class="chip">Redis 7</span>
+      <span class="chip">httpx</span>
+      <span class="chip">FastAPI</span>
+      <span class="chip ok">сдано</span>
+    </div>
+  </header>
+
+  <section class="block" id="result">
+    <h2>Что получилось</h2>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Сервисов</div><div class="v acc">7</div><div class="hint">db, redis, migrate, parser, api, worker, beat</div></div>
+      <div class="stat"><div class="k">Образов собирается</div><div class="v">2</div><div class="hint">api (он же worker и beat) и parser</div></div>
+      <div class="stat"><div class="k">Новых эндпоинтов</div><div class="v">4 + 4</div><div class="hint">/parser/* в API и ручки сервиса-парсера</div></div>
+    </div>
+
+    <p>
+      После <code>docker compose up -d --build</code> поднимается вся система: база, брокер,
+      одноразовый прогон миграций, сервис-парсер, основное API, воркер и планировщик. Страницу
+      можно разобрать синхронно (<code>POST /parser/run</code>), пачкой через очередь
+      (<code>POST /parser/tasks</code>) и посмотреть историю (<code>GET /parser/pages</code>).
+      Раз в час планировщик сам обновляет справочные страницы.
+    </p>
+  </section>
+
+  <section class="block" id="run">
+    <h2>Запуск и проверка</h2>
+
+    <div class="code">
+      <div class="file"><span>поднять систему</span><span class="tag">bash</span></div>
+<pre><code>cd students/k3339/Proskuryakov_Roman/lab3
+
+cp .env-example .env          # поменять JWT_SECRET_KEY
+docker compose up -d --build
+docker compose ps             # все должны быть healthy</code></pre>
+    </div>
+
+    <div class="pairs">
+      <div class="pair"><span>Swagger основного API</span><span><code>http://localhost:8000/docs</code></span></div>
+      <div class="pair"><span>Swagger парсера</span><span><code>http://localhost:8001/docs</code></span></div>
+      <div class="pair"><span>Логи фоновой части</span><span><code>docker compose logs -f worker beat</code></span></div>
+    </div>
+
+    <h3>Сквозная проверка</h3>
+    <div class="code">
+      <div class="file"><span>curl</span><span class="tag">bash</span></div>
+<pre><code># 1. регистрация и токен
+curl -s -X POST localhost:8000/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"roman","email":"r@example.com","password":"supersecret"}'
+
+TOKEN=$(curl -s -X POST localhost:8000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"roman","password":"supersecret"}' \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
+
+# 2. синхронный вызов: api -> parser -> база
+curl -s -X POST localhost:8000/parser/run \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"url":"https://www.cbr.ru/"}'
+
+# 3. через очередь
+TASK=$(curl -s -X POST localhost:8000/parser/tasks \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"urls":["https://en.wikipedia.org/wiki/Budget"]}' \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["task_id"])')
+
+curl -s localhost:8000/parser/tasks/$TASK -H "Authorization: Bearer $TOKEN"
+
+# 4. история
+curl -s localhost:8000/parser/pages -H "Authorization: Bearer $TOKEN"</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="task">
+    <h2>Что требовалось</h2>
+    <ol class="steps">
+      <li><span class="t">Упаковать приложение в Docker</span>Сервис и база поднимаются через Docker Compose, миграции накатываются автоматически.</li>
+      <li><span class="t">Вынести парсер в отдельный источник данных</span>Разбор страниц становится самостоятельным сервисом, основное приложение обращается к нему по HTTP.</li>
+      <li><span class="t">Добавить очередь задач</span>Долгие операции уходят в фон: клиент получает идентификатор задачи и опрашивает её состояние.</li>
+      <li><span class="t">Периодические задачи</span>Планировщик по расписанию сам ставит работу в очередь.</li>
+    </ol>
+  </section>
+
+  <section class="block" id="design">
+    <h2>Устройство</h2>
+
+    <h3>Семь сервисов</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Сервис</th><th>Образ / команда</th><th>Что делает</th></tr></thead>
+        <tbody>
+          <tr><td><code>db</code></td><td><code>postgres:16</code></td><td>Хранилище, том <code>postgres_data</code>, healthcheck через <code>pg_isready</code></td></tr>
+          <tr><td><code>redis</code></td><td><code>redis:7-alpine</code></td><td>Брокер и backend результатов Celery</td></tr>
+          <tr><td><code>migrate</code></td><td><code>alembic upgrade head</code></td><td>Одноразово накатывает схему и завершается, <code>restart: "no"</code></td></tr>
+          <tr><td><code>parser</code></td><td>сборка из <code>./parser</code></td><td>FastAPI-микросервис: скачивает страницу и достаёт из неё данные</td></tr>
+          <tr><td><code>api</code></td><td><code>uvicorn service.main:app</code></td><td>Приложение ЛР1 + роутер <code>/parser/*</code></td></tr>
+          <tr><td><code>worker</code></td><td><code>celery … worker --concurrency=4</code></td><td>Берёт задачи из очереди, зовёт парсер, пишет в базу</td></tr>
+          <tr><td><code>beat</code></td><td><code>celery … beat</code></td><td>Планировщик периодических задач</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Как идёт запрос</h3>
+    <div class="flow">
+      <div class="node"><b>клиент</b><span>curl / Swagger</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>api</b><span>JWT, роутер</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>redis</b><span>очередь</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>worker</b><span>задача Celery</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>parser</b><span>HTTP /parse/batch</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>db</b><span>parsed_page</span></div>
+    </div>
+
+    <p>
+      Синхронный путь короче: <code>api</code> сам ходит в <code>parser</code> через
+      <code>httpx.AsyncClient</code> и сразу сохраняет результат. Очередь нужна там, где ссылок
+      много и ответ по HTTP ждать бессмысленно.
+    </p>
+
+    <h3>Структура</h3>
+    <div class="tree"><span class="d">lab3/</span>
+├── <span class="d">api/</span>                      <span class="c"># надстройка над приложением из ЛР1</span>
+│   ├── <span class="d">service/</span>
+│   │   ├── main.py           <span class="c"># приложение ЛР1 + роутер парсера</span>
+│   │   ├── clients.py        <span class="c"># HTTP-клиент к сервису-парсеру</span>
+│   │   ├── router.py         <span class="c"># /parser/run, /parser/tasks, /parser/pages</span>
+│   │   ├── repositories.py   <span class="c"># сохранение и история parsed_page</span>
+│   │   ├── schemas.py · deps.py
+│   │   ├── config.py         <span class="c"># только новые настройки</span>
+│   │   └── <span class="d">tasks/</span>            <span class="c"># Celery: конфигурация, задачи, запись в БД</span>
+│   ├── requirements.txt      <span class="c"># только то, чего не было в ЛР1</span>
+│   └── Dockerfile
+├── <span class="d">parser/</span>                   <span class="c"># отдельный сервис разбора страниц</span>
+│   ├── <span class="d">app/</span>                  <span class="c"># main.py, fetcher.py, schemas.py, config.py</span>
+│   └── Dockerfile
+├── docker-compose.yml
+└── .env-example</div>
+
+    <h3>Границы сервисов</h3>
+    <div class="pairs">
+      <div class="pair"><span>parser</span><span>Про базу данных не знает <strong>ничего</strong>: получает URL, возвращает JSON. Сохранять — дело вызывающей стороны.</span></div>
+      <div class="pair"><span>api</span><span>Знает про базу и про адрес парсера. Решает, что и когда сохранить, ставит задачи в очередь.</span></div>
+      <div class="pair"><span>worker</span><span>Тот же образ, что и <code>api</code>, но другая команда запуска. Задачи синхронные, поэтому работают через <code>psycopg2</code>.</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <h2>Разбор кода</h2>
+
+    <h3>Образ api собирается из папки студента</h3>
+    <p>
+      Контекст сборки поднят на уровень выше <code>lab3</code>, поэтому в образ попадают и
+      приложение ЛР1, и надстройка ЛР3. Зависимости ставятся из двух файлов: базового
+      <code>lab1/requirements.txt</code> и короткого списка того, чего в первой работе не было.
+    </p>
+    <div class="code">
+      <div class="file"><span>lab3/api/Dockerfile</span><span class="tag">dockerfile</span></div>
+<pre><code>FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /srv
+
+COPY lab1/requirements.txt ./requirements-app.txt
+COPY lab3/api/requirements.txt ./requirements-service.txt
+RUN pip install --no-cache-dir -r requirements-app.txt -r requirements-service.txt
+
+# Приложение и миграции из ЛР1
+COPY lab1/alembic.ini .
+COPY lab1/migrations ./migrations
+COPY lab1/app ./app
+
+# Надстройка ЛР3: роутер парсера и очередь задач.
+COPY lab3/api/service ./service
+
+RUN useradd --create-home --uid 1000 api
+USER api
+
+EXPOSE 8000
+CMD ["uvicorn", "service.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+    </div>
+
+    <p>
+      Приложение ЛР3 — это буквально приложение ЛР1 плюс один роутер.
+      Ни настройки, ни аутентификация, ни обработчик ошибок не переписываются:
+    </p>
+    <div class="code">
+      <div class="file"><span>service/main.py</span><span class="tag">python</span></div>
+<pre><code>from app.main import app
+
+from .router import router
+
+app.include_router(router)</code></pre>
+    </div>
+
+    <h3>Compose: один якорь на три сервиса</h3>
+    <p>
+      <code>api</code>, <code>worker</code>, <code>beat</code> и <code>migrate</code> — это один и
+      тот же образ с разными командами. YAML-якорь <code>&amp;api</code> избавляет от
+      четырёхкратного повторения блока сборки. Порядок запуска задан условиями:
+      <code>api</code> стартует только после healthy-базы, healthy-Redis, healthy-парсера и
+      <strong>успешно завершившихся миграций</strong>.
+    </p>
+    <div class="code">
+      <div class="file"><span>docker-compose.yml</span><span class="tag">yaml</span></div>
+<pre><code>x-api: &amp;api
+  build:
+    context: ..
+    dockerfile: lab3/api/Dockerfile
+  env_file: .env
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  migrate:
+    &lt;&lt;: *api
+    command: alembic upgrade head
+    restart: "no"
+
+  api:
+    &lt;&lt;: *api
+    ports: ["${API_PORT:-8000}:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      parser: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+
+  worker:
+    &lt;&lt;: *api
+    command: celery -A service.tasks.celery_app worker --loglevel=info --concurrency=4
+
+  beat:
+    &lt;&lt;: *api
+    command: &gt;
+      celery -A service.tasks.celery_app beat --loglevel=info
+      --schedule=/tmp/celerybeat-schedule</code></pre>
+    </div>
+
+    <h3>Сервис-парсер</h3>
+    <p>
+      Одна сессия <code>aiohttp</code> на пачку ссылок — она переиспользует TCP-соединения.
+      Семафор ограничивает число одновременных запросов, а <code>return_exceptions=True</code>
+      не даёт одной упавшей ссылке уронить весь батч: ответ делится на <code>parsed</code> и
+      <code>failed</code>.
+    </p>
+    <div class="code">
+      <div class="file"><span>parser/app/fetcher.py</span><span class="tag">python</span></div>
+<pre><code>async def parse_many(urls: Sequence[str]) -> tuple[list[ParseResult], list[ParseFailure]]:
+    """Пачка ссылок разом. Семафор не даёт открыть слишком много соединений сразу."""
+    semaphore = asyncio.Semaphore(settings.max_concurrency)
+
+    async def guarded(session: aiohttp.ClientSession, url: str) -> ParseResult:
+        async with semaphore:
+            return await parse_one(session, url)
+
+    async with http_session() as session:
+        outcomes = await asyncio.gather(
+            *(guarded(session, url) for url in urls), return_exceptions=True
+        )
+
+    parsed, failed = [], []
+    for url, outcome in zip(urls, outcomes, strict=True):
+        if isinstance(outcome, ParseResult):
+            parsed.append(outcome)
+        else:
+            failed.append(ParseFailure(url=url, error=str(outcome)))
+    return parsed, failed</code></pre>
+    </div>
+
+    <p>
+      Недоступная страница — это не сбой парсера, а плохой вход, поэтому наружу уходит
+      <strong>502, а не 500</strong>:
+    </p>
+    <div class="code">
+      <div class="file"><span>parser/app/main.py</span><span class="tag">python</span></div>
+<pre><code>@app.exception_handler(ParserError)
+async def handle_parser_error(_: Request, exc: ParserError) -> JSONResponse:
+    """Недоступная страница — это не наша ошибка, а плохой вход: 502, не 500."""
+    return JSONResponse(status_code=status.HTTP_502_BAD_GATEWAY, content={"detail": str(exc)})</code></pre>
+    </div>
+
+    <h3>Клиент к парсеру</h3>
+    <p>
+      Два вызова на один сервис: асинхронный для эндпоинта и синхронный для задачи Celery.
+      Чужая ошибка переводится в собственное исключение, которое наследуется от
+      <code>AppError</code> из ЛР1 — обработчик ошибок первой работы подхватывает его без правок.
+    </p>
+    <div class="code">
+      <div class="file"><span>service/clients.py</span><span class="tag">python</span></div>
+<pre><code>class ParserUnavailableError(AppError):
+    status_code = 502
+    message = "Parser service is unavailable"
+
+
+def _unwrap(response: httpx.Response) -> Any:
+    """Ответ парсера -> данные, а его ошибка -> наша доменная ошибка."""
+    if response.is_success:
+        return response.json()
+
+    detail = "no details"
+    try:
+        detail = response.json().get("detail", detail)
+    except ValueError:
+        detail = response.text[:200] or detail
+    raise ParserUnavailableError(f"Parser returned {response.status_code}: {detail}")</code></pre>
+    </div>
+
+    <h3>Настройка Celery</h3>
+    <p>
+      В конфигурации четыре решения, каждое со своей причиной — они прокомментированы прямо
+      в коде:
+    </p>
+    <div class="code">
+      <div class="file"><span>service/tasks/celery_app.py</span><span class="tag">python</span></div>
+<pre><code>celery_app = Celery(
+    "finance",
+    broker=settings.broker_url,
+    backend=settings.broker_url,
+    # Без include воркер не увидит задачи: сам по себе модуль с ними не импортируется.
+    include=["service.tasks.parsing"],
+)
+
+celery_app.conf.update(
+    task_serializer="json", result_serializer="json", accept_content=["json"],
+    timezone="UTC", enable_utc=True,
+    # Статус STARTED полезен клиенту: без него задача до самого конца висит в PENDING.
+    task_track_started=True,
+    # Подтверждаем задачу после выполнения, а не после получения: если воркер
+    # упадёт посреди работы, задача вернётся в очередь, а не пропадёт.
+    task_acks_late=True,
+    worker_prefetch_multiplier=1,
+    result_expires=3600,
+    beat_schedule={
+        # Интервал, а не crontab: крон ограничен минутами внутри часа, а
+        # расписание здесь должно одинаково работать и для 5 минут, и для суток.
+        "refresh-reference-pages": {
+            "task": "parser.refresh_reference_pages",
+            "schedule": timedelta(minutes=settings.refresh_interval_minutes),
+        }
+    },
+)</code></pre>
+    </div>
+
+    <h3>Задачи</h3>
+    <p>
+      Недоступный парсер — повод повторить попытку, а не провалить задачу: контейнер мог просто
+      перезапускаться. Периодическая задача сама ничего не парсит, а ставит обычную —
+      так расписание не блокируется надолго, а повторные попытки достаются тому, кто умеет их делать.
+    </p>
+    <div class="code">
+      <div class="file"><span>service/tasks/parsing.py</span><span class="tag">python</span></div>
+<pre><code>@celery_app.task(name="parser.parse_urls", bind=True, max_retries=2, default_retry_delay=10)
+def parse_urls(self, urls: list[str]) -> dict[str, Any]:
+    logger.info("Разбираем %d ссылок", len(urls))
+
+    try:
+        response = parse_batch_sync(urls)
+    except Exception as exc:
+        logger.warning("Парсер недоступен: %s", exc)
+        raise self.retry(exc=exc) from exc
+
+    saved = save_pages(response["parsed"])
+    logger.info("Сохранено %d, не удалось %d", len(saved), len(response["failed"]))
+
+    return {"saved": saved, "failed": response["failed"], "parser_elapsed": response["elapsed"]}
+
+
+@celery_app.task(name="parser.refresh_reference_pages")
+def refresh_reference_pages() -> dict[str, str]:
+    task = parse_urls.delay(REFERENCE_URLS)
+    logger.info("Плановое обновление поставлено в очередь: %s", task.id)
+    return {"task_id": task.id, "urls": str(len(REFERENCE_URLS))}</code></pre>
+    </div>
+
+    <h3>Запись из воркера</h3>
+    <p>
+      Задачи Celery синхронные, поэтому им нужен свой движок на <code>psycopg2</code> — адрес
+      получается из того же <code>DATABASE_URL</code> подменой драйвера. Вся пачка сохраняется
+      одной транзакцией.
+    </p>
+    <div class="code">
+      <div class="file"><span>service/config.py · service/tasks/storage.py</span><span class="tag">python</span></div>
+<pre><code>@property
+def sync_database_url(self) -> str:
+    """Задачи Celery синхронные, поэтому им нужен psycopg2 вместо asyncpg."""
+    return app_settings.sqlalchemy_url.replace("+asyncpg", "+psycopg2")
+
+
+@lru_cache
+def sync_engine() -> Engine:
+    # pool_pre_ping спасает от «протухших» соединений: воркер живёт долго и
+    # между задачами может простаивать дольше, чем PostgreSQL держит сессию.
+    return create_engine(settings.sync_database_url, pool_pre_ping=True)
+
+
+def save_pages(results: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Сохраняет ответы парсера одной транзакцией и возвращает их с проставленными id."""
+    with session_factory()() as session:
+        rows = [ParsedPage(**columns(item)) for item in results]
+        session.add_all(rows)
+        session.commit()
+        # id приводим к строке: результат задачи уезжает в backend через JSON,
+        # а UUID штатным сериализатором Celery не кодируется.
+        return [{"id": str(row.id), "url": row.url, "title": row.title} for row in rows]</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="api">
+    <h2>Данные и API</h2>
+
+    <h3>Основное приложение · /parser</h3>
+    <div class="routes">
+      <div class="route"><span class="verb post">POST</span><span class="path">/parser/run</span><span class="desc">синхронно: одна ссылка → парсер → запись в базу, 201 с сохранённой страницей</span></div>
+      <div class="route"><span class="verb post">POST</span><span class="path">/parser/tasks</span><span class="desc">до 50 ссылок в очередь, 202 с <code>task_id</code> и <code>status_url</code></span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/parser/tasks/{task_id}</span><span class="desc">состояние: PENDING → STARTED → SUCCESS или FAILURE</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/parser/pages</span><span class="desc">история разборов, свежие сверху, с пагинацией из ЛР1</span></div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--fg-3)">Все четыре ручки требуют JWT. Остальные 33 эндпоинта ЛР1 работают без изменений.</p>
+
+    <h3>Сервис-парсер</h3>
+    <div class="routes">
+      <div class="route"><span class="verb post">POST</span><span class="path">/parse</span><span class="desc">одна страница: title, description, status_code, elapsed</span></div>
+      <div class="route"><span class="verb post">POST</span><span class="path">/parse/batch</span><span class="desc">пачка, не более <code>max_concurrency</code> одновременно; ответ делится на parsed и failed</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/health</span><span class="desc">используется healthcheck-ом Compose</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/settings</span><span class="desc">убедиться, что контейнер поднялся с нужными настройками</span></div>
+    </div>
+
+    <h3>Состояние задачи</h3>
+    <div class="code">
+      <div class="file"><span>GET /parser/tasks/{task_id}</span><span class="tag">json</span></div>
+<pre><code>{
+  "task_id": "6f1c...",
+  "state": "SUCCESS",
+  "result": {
+    "saved": [{"id": "0a2f...", "url": "https://en.wikipedia.org/wiki/Budget", "title": "Budget - Wikipedia"}],
+    "failed": [],
+    "parser_elapsed": 0.712
+  },
+  "error": null
+}</code></pre>
+    </div>
+
+    <h3>Настройки</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Переменная</th><th>По умолчанию</th><th>Назначение</th></tr></thead>
+        <tbody>
+          <tr><td><code>DATABASE_URL</code></td><td><code>…@db:5432/finance_db</code></td><td>хост <code>db</code> — имя сервиса в сети Compose</td></tr>
+          <tr><td><code>REDIS_URL</code></td><td><code>redis://redis:6379/0</code></td><td>брокер и backend результатов</td></tr>
+          <tr><td><code>PARSER_URL</code></td><td><code>http://parser:8001</code></td><td>адрес сервиса-парсера</td></tr>
+          <tr><td><code>PARSER_TIMEOUT</code></td><td><code>30</code></td><td>таймаут вызова парсера из API и воркера</td></tr>
+          <tr><td><code>REQUEST_TIMEOUT</code></td><td><code>15</code></td><td>таймаут самого парсера на одну страницу</td></tr>
+          <tr><td><code>MAX_CONCURRENCY</code></td><td><code>5</code></td><td>предел одновременных загрузок в батче</td></tr>
+          <tr><td><code>REFRESH_INTERVAL_MINUTES</code></td><td><code>60</code></td><td>период планового обновления справочных страниц</td></tr>
+          <tr><td><code>API_PORT</code> · <code>PARSER_PORT</code> · <code>POSTGRES_PORT</code></td><td>8000 · 8001 · 5432</td><td>публикуемые наружу порты</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block" id="outcome">
+    <h2>Выводы</h2>
+    <ul>
+      <li><strong>Condition в <code>depends_on</code> — не формальность.</strong> Без <code>service_healthy</code> и <code>service_completed_successfully</code> система стартует в случайном порядке и падает на первых же запросах.</li>
+      <li><strong>Границу сервиса задаёт то, чего он не знает.</strong> Парсер не знает про базу — именно поэтому его можно дёргать и из API, и из воркера, и тестировать отдельно.</li>
+      <li><strong>Очередь — это не «запустить в фоне».</strong> Повторные попытки, позднее подтверждение и отслеживание состояния нужны ровно потому, что воркер может упасть в любой момент.</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>Проскуряков Роман · k3339 · ЛР3</span>
+    <span><a href="https://github.com/MyEducation11235/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/labs/students/k3339/Proskuryakov_Roman/lab3" target="_blank" rel="noopener">Исходники ЛР3 →</a></span>
+  </footer>
+
+</main>
+
+</body>
+</html>

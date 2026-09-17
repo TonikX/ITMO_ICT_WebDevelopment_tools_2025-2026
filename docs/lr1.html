@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ЛР1 · Personal Finance API — Проскуряков Роман</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand">
+    <span class="sub">ИТМО · k3339</span>
+    <span class="name">Проскуряков Роман</span>
+    <span class="bar"></span>
+  </div>
+
+  <div class="rail-group">
+    <div class="rail-title">Отчёты</div>
+    <nav class="rail-nav">
+      <a href="index.html"><span class="idx">00</span> Обзор</a>
+      <a href="lr1.html" class="current"><span class="idx">01</span> Personal Finance API</a>
+      <a href="lr2.html"><span class="idx">02</span> Потоки · процессы · async</a>
+      <a href="lr3.html"><span class="idx">03</span> Docker и очереди</a>
+    </nav>
+  </div>
+
+  <div class="rail-group toc-group">
+    <div class="rail-title">На странице</div>
+    <nav class="toc">
+      <a href="#result">01 · Что получилось</a>
+      <a href="#run">02 · Запуск</a>
+      <a href="#task">03 · Что требовалось</a>
+      <a href="#design">04 · Устройство</a>
+      <a href="#code">05 · Разбор кода</a>
+      <a href="#data">06 · Данные и API</a>
+      <a href="#outcome">07 · Выводы</a>
+    </nav>
+  </div>
+
+  <div class="rail-foot">
+    Лабораторная работа 1<br />
+    Серверное приложение
+  </div>
+</aside>
+
+<main class="sheet">
+
+  <header class="masthead">
+    <div class="eyebrow">Лабораторная работа 01</div>
+    <h1>Personal Finance API</h1>
+    <p class="lead">
+      Серверное приложение на FastAPI для учёта личных финансов: транзакции, категории, теги,
+      бюджеты и накопительные цели. Асинхронный SQLAlchemy 2.0 поверх PostgreSQL, миграции
+      Alembic, аутентификация по JWT.
+    </p>
+    <div class="tagline">
+      <span class="chip acc">FastAPI</span>
+      <span class="chip">SQLAlchemy 2.0 async</span>
+      <span class="chip">PostgreSQL 16</span>
+      <span class="chip">Alembic</span>
+      <span class="chip">JWT</span>
+      <span class="chip ok">сдано</span>
+    </div>
+  </header>
+
+  <section class="block" id="result">
+    <h2>Что получилось</h2>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Эндпоинтов</div><div class="v acc">33</div><div class="hint">7 роутеров + /health</div></div>
+      <div class="stat"><div class="k">Таблиц в БД</div><div class="v">8</div><div class="hint">включая m2m и parsed_page</div></div>
+      <div class="stat"><div class="k">Связей</div><div class="v">1:M и M:M</div><div class="hint">с полем в связке</div></div>
+      <div class="stat"><div class="k">Миграций</div><div class="v">2</div><div class="hint">0001 init, 0002 parsed_page</div></div>
+    </div>
+
+    <p>
+      Готовый сервис поднимается одной командой, схема накатывается Alembic, Swagger отдаётся
+      на <code>/docs</code>. Все пользовательские сущности изолированы: транзакции, бюджеты и цели
+      видит только их владелец — проверка вынесена в зависимость, а не размазана по обработчикам.
+    </p>
+  </section>
+
+  <section class="block" id="run">
+    <h2>Запуск</h2>
+
+    <div class="code">
+      <div class="file"><span>терминал</span><span class="tag">bash</span></div>
+<pre><code>cd students/k3339/Proskuryakov_Roman/lab1
+
+cp .env-example .env          # и поменять JWT_SECRET_KEY
+docker compose up -d          # PostgreSQL 16 на 5432
+
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+alembic upgrade head          # накатить схему
+uvicorn app.main:app --reload</code></pre>
+    </div>
+
+    <p>Swagger — <code>http://127.0.0.1:8000/docs</code>, проверка живости — <code>GET /health</code>.</p>
+
+    <div class="note cyan">
+      <span class="label">Требование</span>
+      Python 3.12+: в коде используется новый синтаксис дженериков
+      (<code>class BaseRepository[ModelT: Base]</code>, <code>def provide[RepoT: BaseRepository](...)</code>),
+      на более старых версиях модуль просто не импортируется.
+    </div>
+  </section>
+
+  <section class="block" id="task">
+    <h2>Что требовалось</h2>
+    <p>
+      Спроектировать и реализовать серверное приложение с базой данных: не менее пяти связанных
+      сущностей, полный CRUD, регистрация и аутентификация пользователей, связи один-ко-многим и
+      многие-ко-многим с дополнительным полем в связующей таблице, миграции и документация API.
+    </p>
+
+    <h3>Предметная область</h3>
+    <p>
+      Личные финансы. Пользователь ведёт <strong>транзакции</strong> (доходы и расходы), раскладывает
+      их по <strong>категориям</strong> и помечает <strong>тегами</strong>, задаёт <strong>бюджеты</strong>
+      — лимиты трат по категории на период — и копит на <strong>цели</strong>.
+    </p>
+
+    <div class="pairs">
+      <div class="pair"><span>1:M</span><span><code>User → Transaction</code>, <code>User → Budget</code>, <code>User → Goal</code>, <code>Category → Transaction</code>, <code>Category → Budget</code></span></div>
+      <div class="pair"><span>M:M c полем</span><span><code>Transaction ↔ Tag</code> через <code>transaction_tag</code>, в связке хранится <code>added_at</code></span></div>
+      <div class="pair"><span>Справочники</span><span><code>Category</code> и <code>Tag</code> общие для всех пользователей — у них нет владельца</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="design">
+    <h2>Устройство</h2>
+
+    <div class="tree"><span class="d">lab1/</span>
+├── <span class="d">app/</span>
+│   ├── <span class="d">api/</span>
+│   │   ├── deps.py            <span class="c"># сессия, репозитории, текущий пользователь, пагинация</span>
+│   │   └── <span class="d">routers/</span>           <span class="c"># auth, users, categories, tags, transactions, budgets, goals</span>
+│   ├── <span class="d">core/</span>                  <span class="c"># config, database, security, exceptions</span>
+│   ├── <span class="d">models/</span>                <span class="c"># ORM-модели, по файлу на сущность</span>
+│   ├── <span class="d">repositories/</span>          <span class="c"># доступ к данным</span>
+│   ├── <span class="d">schemas/</span>               <span class="c"># Pydantic: Create / Update / Read</span>
+│   └── main.py                <span class="c"># сборка приложения</span>
+├── <span class="d">migrations/</span>                <span class="c"># Alembic</span>
+├── alembic.ini
+├── docker-compose.yml
+└── requirements.txt</div>
+
+    <h3>Поток запроса</h3>
+    <div class="flow">
+      <div class="node"><b>router</b><span>HTTP, статусы</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>deps</b><span>сессия, авторство</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>repository</b><span>запросы к БД</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>model</b><span>SQLAlchemy</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>schema</b><span>ответ Pydantic</span></div>
+    </div>
+
+    <h3>Разделение ответственности</h3>
+    <div class="pairs">
+      <div class="pair"><span>models/</span><span>Таблицы и связи. Общее вынесено в примеси <code>IdMixin</code>, <code>CreatedAtMixin</code>, <code>OwnedByUserMixin</code>.</span></div>
+      <div class="pair"><span>repositories/</span><span><code>BaseRepository</code> с <code>get/list/create/update/delete</code>; наследники добавляют только своё.</span></div>
+      <div class="pair"><span>schemas/</span><span>Три роли на сущность: что принимаем на создание, что на обновление, что отдаём.</span></div>
+      <div class="pair"><span>api/deps.py</span><span>Вся «обвязка» запроса. Роутеры получают готовые объекты и не знают про сессию.</span></div>
+      <div class="pair"><span>core/</span><span>Настройки из <code>.env</code>, движок БД, пароли и токены, доменные исключения.</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <h2>Разбор кода</h2>
+
+    <h3>Базовый репозиторий на дженериках</h3>
+    <p>
+      Один класс закрывает CRUD для всех семи сущностей. Параметр типа привязан к <code>Base</code>,
+      поэтому <code>UserRepository</code> возвращает именно <code>User</code>, а не <code>Any</code>.
+      Нарушение уникальности ловится здесь же и превращается в доменную ошибку <code>ConflictError</code>
+      — обработчики про <code>IntegrityError</code> ничего не знают.
+    </p>
+    <div class="code">
+      <div class="file"><span>app/repositories/base.py</span><span class="tag">python</span></div>
+<pre><code>class BaseRepository[ModelT: Base]:
+    """Базовая обёртка над сессией с набором стандартных методов."""
+
+    model: type[ModelT]
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, record_id: UUID) -> ModelT | None:
+        return await self.session.get(self.model, record_id)
+
+    async def list(self, *, offset: int = 0, limit: int = 100, **filters: Any) -> Sequence[ModelT]:
+        query = (
+            select(self.model)
+            .filter_by(**filters)
+            .order_by(self.model.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return (await self.session.scalars(query)).all()
+
+    async def save(self, instance: ModelT) -> ModelT:
+        self.session.add(instance)
+        await self.commit()
+        await self.session.refresh(instance)
+        return instance
+
+    async def commit(self) -> None:
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise ConflictError() from exc</code></pre>
+    </div>
+
+    <h3>Зависимости вместо копипасты проверок</h3>
+    <p>
+      <code>provide()</code> делает из класса репозитория FastAPI-зависимость, связанную с сессией
+      запроса. <code>owned_resource()</code> идёт дальше: достаёт запись по <code>id</code> и сверяет
+      владельца. Чужая запись отдаёт <strong>404, а не 403</strong> — так наружу не утекает сам факт
+      существования объекта.
+    </p>
+    <div class="code">
+      <div class="file"><span>app/api/deps.py</span><span class="tag">python</span></div>
+<pre><code>def provide[RepoT: BaseRepository](repo_type: type[RepoT]) -> Callable[[AsyncSession], RepoT]:
+    """Превращает класс репозитория в зависимость, связанную с сессией запроса."""
+
+    def factory(session: SessionDep) -> RepoT:
+        return repo_type(session)
+
+    return factory
+
+
+def owned_resource[RepoT: BaseRepository](repo_type: type[RepoT], label: str):
+    """Зависимость - получение записи по id и подтверждение авторства."""
+
+    async def dependency(item_id: ItemId, session: SessionDep, user: CurrentUserDep) -> Any:
+        instance = await repo_type(session).get(item_id)
+        if instance is None or instance.user_id != user.id:
+            raise NotFoundError(f"{label} not found")
+        return instance
+
+    return dependency
+
+
+TransactionDep = Annotated[Transaction, Depends(owned_resource(TransactionRepository, "Transaction"))]
+BudgetDep = Annotated[Budget, Depends(owned_resource(BudgetRepository, "Budget"))]
+GoalDep = Annotated[Goal, Depends(owned_resource(GoalRepository, "Goal"))]</code></pre>
+    </div>
+
+    <p>Благодаря этому роутер выходит почти декларативным:</p>
+    <div class="code">
+      <div class="file"><span>app/api/routers/transactions.py</span><span class="tag">python</span></div>
+<pre><code>@router.get("/{item_id}", response_model=TransactionRead)
+async def read_transaction(transaction: TransactionDep) -> TransactionRead:
+    return transaction
+
+
+@router.post("", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
+async def create_transaction(
+    data: TransactionCreate, transactions: TransactionsDep, user: CurrentUserDep
+) -> TransactionRead:
+    return await transactions.create_for_user(data, user.id)
+
+
+@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_transaction(transaction: TransactionDep, transactions: TransactionsDep) -> None:
+    await transactions.delete(transaction)</code></pre>
+    </div>
+
+    <h3>Связь многие-ко-многим</h3>
+    <p>
+      Теги приходят списком <code>UUID</code>. Репозиторий превращает их в объекты и,
+      если хоть один идентификатор неизвестен, <strong>не строит связку вовсе</strong>:
+      частично применённое обновление здесь хуже явной ошибки.
+    </p>
+    <div class="code">
+      <div class="file"><span>app/repositories/tag.py · transaction.py</span><span class="tag">python</span></div>
+<pre><code>async def resolve(self, tag_ids: Sequence[UUID]) -> list[Tag]:
+    """id -> объекты Tag, если хоть один id неизвестен, связку не строим вовсе."""
+    if not tag_ids:
+        return []
+
+    tags = list((await self.session.scalars(select(Tag).where(Tag.id.in_(tag_ids)))).all())
+    missing = sorted(str(tag_id) for tag_id in set(tag_ids) - {tag.id for tag in tags})
+    if missing:
+        raise ConflictError(f"Unknown tag ids: {missing}")
+    return tags
+
+
+async def create_for_user(self, data: TransactionCreate, user_id: UUID) -> Transaction:
+    payload = data.model_dump(exclude={"tag_ids"})
+    tags = await self.tags.resolve(data.tag_ids)
+    return await self.save(Transaction(**payload, user_id=user_id, tags=tags))</code></pre>
+    </div>
+
+    <h3>Аутентификация</h3>
+    <p>
+      Пароли — <code>bcrypt</code> через <code>passlib</code>, токен — JWT c <code>sub</code> = UUID
+      пользователя. Просроченный и битый токен различаются текстом ошибки, но оба дают 401.
+      На логине ответ одинаков и для несуществующего пользователя, и для неверного пароля —
+      иначе по разнице ответов перебираются логины.
+    </p>
+    <div class="code">
+      <div class="file"><span>app/core/security.py · routers/auth.py</span><span class="tag">python</span></div>
+<pre><code>def create_access_token(subject: UUID) -> str:
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_expire_minutes)
+    payload: dict[str, Any] = {"sub": str(subject), "exp": expires_at}
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+
+
+def read_token_subject(token: str) -> UUID:
+    """Возвращает id пользователя из токена или бросает UnauthorizedError."""
+    try:
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        return UUID(payload["sub"])
+    except jwt.ExpiredSignatureError as exc:
+        raise UnauthorizedError("Token expired") from exc
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
+        raise UnauthorizedError("Invalid token") from exc
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(data: LoginRequest, users: UsersDep) -> TokenResponse:
+    user = await users.get_by_username(data.username)
+    # verify_password вызываем только при найденном пользователе, но ответ
+    # в обоих случаях одинаковый — чтобы нельзя было перебрать логины.
+    if user is None or not verify_password(data.password, user.hashed_password):
+        raise UnauthorizedError("Invalid credentials")
+    return TokenResponse(access_token=create_access_token(user.id))</code></pre>
+    </div>
+
+    <h3>Единая обработка ошибок</h3>
+    <p>
+      Домен бросает свои исключения, а единственный обработчик в <code>main.py</code> переводит их
+      в HTTP. Слой данных и слой транспорта не переплетаются.
+    </p>
+    <div class="code">
+      <div class="file"><span>app/core/exceptions.py · app/main.py</span><span class="tag">python</span></div>
+<pre><code>class AppError(Exception):
+    status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
+    message: str = "Application error"
+
+
+class NotFoundError(AppError):     status_code = 404;  message = "Resource not found"
+class ConflictError(AppError):     status_code = 409;  message = "Conflicting or invalid data"
+class UnauthorizedError(AppError): status_code = 401;  message = "Not authenticated"
+
+
+@app.exception_handler(AppError)
+async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="data">
+    <h2>Данные и API</h2>
+
+    <h3>Схема базы</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Таблица</th><th>Ключевые поля</th><th>Связи</th></tr></thead>
+        <tbody>
+          <tr><td><code>user</code></td><td>username ᵘⁿ, email ᵘⁿ, hashed_password, is_active, created_at</td><td>1:M → transaction, budget, goal (каскад)</td></tr>
+          <tr><td><code>category</code></td><td>name, type (<code>income</code>/<code>expense</code>)</td><td>1:M → transaction, budget</td></tr>
+          <tr><td><code>tag</code></td><td>name ᵘⁿ</td><td>M:M ↔ transaction</td></tr>
+          <tr><td><code>transaction</code></td><td>amount, description, date, created_at</td><td>M:1 → user, category; M:M ↔ tag</td></tr>
+          <tr><td><code>transaction_tag</code></td><td>transaction_id, tag_id, <strong>added_at</strong></td><td>связка с собственным полем</td></tr>
+          <tr><td><code>budget</code></td><td>limit_amount, period (daily…yearly)</td><td>M:1 → user, category</td></tr>
+          <tr><td><code>goal</code></td><td>name, target_amount, current_amount, deadline</td><td>M:1 → user</td></tr>
+          <tr><td><code>parsed_page</code></td><td>url ᵏ, title, description, status_code, fetched_at</td><td>без связей, наполняется в ЛР2 и ЛР3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:0.8rem;color:var(--fg-3)">ᵘⁿ — уникальный индекс, ᵏ — обычный индекс. Первичные ключи везде <code>UUID</code>, генерируются приложением.</p>
+
+    <div class="code">
+      <div class="file"><span>app/models/base.py</span><span class="tag">python</span></div>
+<pre><code>class IdMixin:
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+
+
+class CreatedAtMixin:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class OwnedByUserMixin:
+    @declared_attr
+    def user_id(cls) -> Mapped[uuid.UUID]:
+        return mapped_column(Uuid, ForeignKey("user.id", ondelete="CASCADE"), nullable=False)</code></pre>
+    </div>
+
+    <h3>Эндпоинты</h3>
+    <div class="routes">
+      <div class="route"><span class="verb post">POST</span><span class="path">/auth/register</span><span class="desc">регистрация, 201; занятые логин или почта — 409</span></div>
+      <div class="route"><span class="verb post">POST</span><span class="path">/auth/login</span><span class="desc">выдача JWT (<code>access_token</code>, <code>token_type</code>)</span></div>
+
+      <div class="route"><span class="verb get">GET</span><span class="path">/users/me</span><span class="desc">текущий пользователь</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/users</span><span class="desc">список пользователей с пагинацией</span></div>
+      <div class="route"><span class="verb patch">PATCH</span><span class="path">/users/me</span><span class="desc">смена username / email</span></div>
+      <div class="route"><span class="verb post">POST</span><span class="path">/users/me/password</span><span class="desc">смена пароля с проверкой текущего</span></div>
+      <div class="route"><span class="verb delete">DELETE</span><span class="path">/users/me</span><span class="desc">удаление аккаунта, 204 (каскадом уносит данные)</span></div>
+
+      <div class="route"><span class="verb get">GET</span><span class="path">/transactions</span><span class="desc">только свои, с вложенными категорией и тегами</span></div>
+      <div class="route"><span class="verb post">POST</span><span class="path">/transactions</span><span class="desc">создание, <code>tag_ids</code> списком</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/transactions/{id}</span><span class="desc">одна запись; чужая — 404</span></div>
+      <div class="route"><span class="verb patch">PATCH</span><span class="path">/transactions/{id}</span><span class="desc">частичное обновление, теги пересобираются</span></div>
+      <div class="route"><span class="verb delete">DELETE</span><span class="path">/transactions/{id}</span><span class="desc">удаление, 204</span></div>
+
+      <div class="route"><span class="verb get">GET</span><span class="path">/categories · /tags</span><span class="desc">справочники, полный CRUD (GET, POST, PATCH, DELETE)</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/budgets · /goals</span><span class="desc">пользовательские сущности, полный CRUD с проверкой владельца</span></div>
+      <div class="route"><span class="verb get">GET</span><span class="path">/health</span><span class="desc"><code>{"status": "ok"}</code> — используется healthcheck-ом в ЛР3</span></div>
+    </div>
+
+    <h3>Общие параметры списков</h3>
+    <p>
+      Пагинация описана один раз и подключается к любому списку как <code>PageDep</code>:
+      <code>offset ≥ 0</code>, <code>1 ≤ limit ≤ 200</code> (по умолчанию 50).
+    </p>
+    <div class="code">
+      <div class="file"><span>app/api/deps.py</span><span class="tag">python</span></div>
+<pre><code>@dataclass(slots=True)
+class Page:
+    """Общие для всех списков параметры постраничного вывода."""
+
+    offset: Annotated[int, Query(ge=0)] = 0
+    limit: Annotated[int, Query(ge=1, le=200)] = 50</code></pre>
+    </div>
+
+    <h3>Форма ответа</h3>
+    <p>
+      <code>TransactionRead</code> отдаёт вложенные объекты, а не голые идентификаторы — клиенту
+      не нужен второй запрос. Поэтому у связей стоит <code>lazy="selectin"</code>: в асинхронном
+      SQLAlchemy ленивая подгрузка при сериализации упала бы с <code>MissingGreenlet</code>.
+    </p>
+    <div class="code">
+      <div class="file"><span>app/schemas/transaction.py</span><span class="tag">python</span></div>
+<pre><code>class TransactionRead(ReadSchema):
+    """Ответ с вложенными объектами: категория (one-to-many) и теги (many-to-many)."""
+
+    id: UUID
+    amount: float
+    description: str | None
+    date: date_type
+    created_at: datetime
+    user_id: UUID
+    category: CategoryRead
+    tags: list[TagRead] = Field(default_factory=list)</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="outcome">
+    <h2>Выводы</h2>
+    <ul>
+      <li>Система зависимостей FastAPI — не только про сессию БД: в неё удобно уносить авторизацию, пагинацию и загрузку объекта по <code>id</code>. Роутеры после этого читаются как оглавление.</li>
+      <li>Дженерики Python 3.12 позволили написать CRUD один раз и не потерять типы — семь репозиториев занимают меньше кода, чем один «ручной».</li>
+      <li>Асинхронный SQLAlchemy требует думать о загрузке связей заранее: то, что в синхронной версии «просто работает», здесь падает в рантайме.</li>
+      <li>Собственная иерархия исключений окупается сразу же: в ЛР3 к ней без единой правки добавился <code>ParserUnavailableError</code> с кодом 502.</li>
+      <li>Схема из восьми таблиц, заложенная здесь, дожила без изменений до третьей работы — <code>parsed_page</code> добавилась отдельной миграцией и ничего не сломала.</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>Проскуряков Роман · k3339 · ЛР1</span>
+    <span><a href="https://github.com/MyEducation11235/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/labs/students/k3339/Proskuryakov_Roman/lab1" target="_blank" rel="noopener">Исходники ЛР1 →</a></span>
+  </footer>
+
+</main>
+
+</body>
+</html>
