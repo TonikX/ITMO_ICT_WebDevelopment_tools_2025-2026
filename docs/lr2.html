@@ -60,7 +60,6 @@
       <span class="chip acc">asyncio</span>
       <span class="chip">aiohttp</span>
       <span class="chip">BeautifulSoup</span>
-      <span class="chip ok">сдано</span>
     </div>
   </header>
 
@@ -69,7 +68,7 @@
 
     <div class="stats">
       <div class="stat"><div class="k">CPU-bound лидер</div><div class="v acc">multiprocessing</div><div class="hint">3.547 с против 21+ у остальных</div></div>
-      <div class="stat"><div class="k">I/O-bound лидер</div><div class="v acc">asyncio + aiohttp</div><div class="hint">3.224 с на 12 страниц</div></div>
+      <div class="stat"><div class="k">I/O-bound лидер</div><div class="v acc">asyncio + aiohttp</div><div class="hint">1.735 с на 12 страниц</div></div>
       <div class="stat"><div class="k">Программ</div><div class="v">6 + 1</div><div class="hint">шесть решений и run_all.py</div></div>
       <div class="stat"><div class="k">Ускорение</div><div class="v">5.97×</div><div class="hint">процессы против одного ядра</div></div>
     </div>
@@ -123,25 +122,24 @@
       <table>
         <thead><tr><th>Подход</th><th class="num">Время, с</th><th class="num">Относительно лучшего</th></tr></thead>
         <tbody>
-          <tr class="best"><td><code>asyncio</code> + <code>aiohttp</code></td><td class="num"><strong>3.224</strong></td><td class="num">1.00×</td></tr>
-          <tr><td><code>multiprocessing</code></td><td class="num">3.845</td><td class="num">1.19×</td></tr>
-          <tr><td><code>threading</code></td><td class="num">6.909</td><td class="num">2.14×</td></tr>
+          <tr class="best"><td><code>asyncio</code> + <code>aiohttp</code></td><td class="num"><strong>1.735</strong></td><td class="num">1.00×</td></tr>
+          <tr><td><code>threading</code></td><td class="num">2.648</td><td class="num">2.14×</td></tr>
+		  <tr><td><code>multiprocessing</code></td><td class="num">3.301</td><td class="num">1.19×</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="bars">
-      <div class="bar-row win"><span class="lbl">asyncio + aiohttp</span><span class="track"><span class="fill" style="width:46.7%"></span></span><span class="val">3.224</span></div>
-      <div class="bar-row"><span class="lbl">multiprocessing</span><span class="track"><span class="fill" style="width:55.7%"></span></span><span class="val">3.845</span></div>
-      <div class="bar-row"><span class="lbl">threading</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">6.909</span></div>
+      <div class="bar-row win"><span class="lbl">asyncio + aiohttp</span><span class="track"><span class="fill" style="width:52.6%"></span></span><span class="val">1.735</span></div>
+	  <div class="bar-row"><span class="lbl">threading</span><span class="track"><span class="fill" style="width:80.2%"></span></span><span class="val">2.648</span></div>
+      <div class="bar-row"><span class="lbl">multiprocessing</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">3.301</span></div>
     </div>
 
     <p>
       Здесь порядок ровно обратный. Программа почти всё время ждёт сеть, GIL на время ожидания
       отпускается — и выигрывает самый дешёвый способ ждать. <code>asyncio</code> держит все
       соединения в одном потоке через единую <code>ClientSession</code> с переиспользованием
-      TCP-соединений. Процессы отстают ненамного, но платят за старт шести интерпретаторов и
-      шесть отдельных подключений к базе. Потоки оказались медленнее обоих: разбор HTML
+      TCP-соединений. Процессы отработали медленнее всего, они платят за счёт долгого создания и удаления. Потоки оказались средними: разбор HTML
       через BeautifulSoup — это уже CPU-работа, и на ней потоки снова упираются в GIL,
       выстраиваясь в очередь.
     </p>
@@ -415,7 +413,7 @@ async def run(ranges: list[tuple[int, int]], to_thread: bool) -> int:
       <div class="file"><span>python -m task1.multiprocessing_sum</span><span class="tag">stdout</span></div>
 <pre><code>=== Задача 1 · multiprocessing ===
   N                 : 1 000 000 000
-  Подзадач          : 12
+  Подзадач          : 16
   Результат         : 500 000 000 500 000 000
   Совпал с формулой : да
   Время             : 3.547 с</code></pre>
@@ -538,16 +536,46 @@ async def run(workers: int) -> list[PageData | PageError]:
     <div class="code">
       <div class="file"><span>python -m task2.async_parser</span><span class="tag">stdout</span></div>
 <pre><code>Парсим 12 ссылок в 6 корутинах...
-  [0a2f...] Personal finance - Wikipedia
-  [7c11...] Budget - Wikipedia
+  [f4dc5ba4-c033-4e33-b932-88e7ee1d63a5] Federal Reserve Board - Home
+  [4739f0ea-db4b-41e4-9bbf-3ef7faaf7df5] Welcome to the BIS | Bank for International Settlements
   ...
 
 === Задача 2 · asyncio ===
-  Ссылок   : 12
-  Воркеров : 6
-  Сохранено: 12
-  Ошибок   : 0
-  Время    : 3.224 с</code></pre>
+  Ссылок    : 12
+  Воркеров  : 6
+  Сохранено : 4
+  Ошибок    : 8
+  Время     : 2.096 с</code></pre>
+    </div>
+	
+	    <h3>Вывод программы</h3>
+    <div class="code">
+      <div class="file"><span>python run_all.py --repeat 1</span><span class="tag">stdout</span></div>
+<pre><code>Задача 1. Сумма 1..N
+  threading: прогон 1/1...
+  multiprocessing: прогон 1/1...
+  asyncio: прогон 1/1...
+  asyncio + to_thread: прогон 1/1...
+
+Задача 1 — суммирование
+Подход                 |  Время, с |  Лучшее, с |  Медленнее лучшего
+-----------------------+-----------+------------+-------------------
+threading              |    27.629 |     27.629 |              5.67x
+multiprocessing        |     4.871 |      4.871 |              1.00x
+asyncio                |    30.971 |     30.971 |              6.36x
+asyncio + to_thread    |    28.466 |     28.466 |              5.84x
+
+Задача 2. Парсинг страниц
+  threading: прогон 1/1...
+  multiprocessing: прогон 1/1...
+  asyncio + aiohttp: прогон 1/1...
+
+Задача 2 — парсинг и запись в БД
+Подход                 |  Время, с |  Лучшее, с |  Медленнее лучшего
+-----------------------+-----------+------------+-------------------
+threading              |     2.648 |      2.648 |              1.53x
+multiprocessing        |     3.301 |      3.301 |              1.90x
+asyncio + aiohttp      |     1.735 |      1.735 |              1.00x</code></pre>
     </div>
   </section>
 

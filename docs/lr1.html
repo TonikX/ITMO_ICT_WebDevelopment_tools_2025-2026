@@ -60,7 +60,6 @@
       <span class="chip">PostgreSQL 16</span>
       <span class="chip">Alembic</span>
       <span class="chip">JWT</span>
-      <span class="chip ok">сдано</span>
     </div>
   </header>
 
@@ -92,6 +91,8 @@ cp .env-example .env          # и поменять JWT_SECRET_KEY
 docker compose up -d          # PostgreSQL 16 на 5432
 
 python -m venv .venv && source .venv/bin/activate
+# для windows
+# python -m venv .venv; if ($?) { .venv\Scripts\Activate.ps1 }
 pip install -r requirements.txt
 
 alembic upgrade head          # накатить схему
