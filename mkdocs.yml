@@ -1,0 +1,24 @@
+site_name: Лабораторные работы Мельниковой Настасьи
+site_description: Отчёты Мельниковой Настасьи, группа К3341
+site_url: https://melnikovanastasya.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
+
+docs_dir: students/k3341/Melnikova_Nastasya
+
+theme:
+  name: material
+  language: ru
+  palette:
+    primary: indigo
+    accent: blue
+
+nav:
+  - Главная: Lr1/docs/index.md
+  - Лабораторная работа №1: Lr1/docs/index.md
+  - Лабораторная работа №2: Lr2/docs/index.md
+  - Лабораторная работа №3: Lr3/docs/index.md
+
+markdown_extensions:
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
