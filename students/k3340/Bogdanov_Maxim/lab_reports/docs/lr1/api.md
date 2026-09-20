@@ -12,6 +12,28 @@ Authorization: Bearer <token>
 
 Все денежные поля передаются в копейках. Поэтому у счетов используется `opening_balance_kopecks`, у транзакций — `amount_kopecks`, у бюджетов — `limit_amount_kopecks`, у целей — `target_amount_kopecks` и `current_amount_kopecks`.
 
+## Swagger и Postman
+
+Swagger UI включен стандартными средствами FastAPI. После запуска приложения документация API открывается по адресу:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+OpenAPI JSON доступен отдельно:
+
+```text
+http://127.0.0.1:8000/openapi.json
+```
+
+Для быстрой демонстрации запросов я подготовил Postman-коллекцию:
+
+```text
+students/k3340/Bogdanov_Maxim/Lr1/postman/Personal_Finance_API.postman_collection.json
+```
+
+Коллекция рассчитана на локальный сервер `http://127.0.0.1:8000`. Если запускать приложение на другом адресе, достаточно поменять переменную `base_url` в Postman.
+
 ## Auth
 
 | Метод | Путь | Назначение |

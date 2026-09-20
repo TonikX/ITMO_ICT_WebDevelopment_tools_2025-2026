@@ -333,6 +333,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#swagger-postman" class="md-nav__link">
+    <span class="md-ellipsis">
+      Swagger и Postman
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#auth" class="md-nav__link">
     <span class="md-ellipsis">
       Auth
@@ -516,6 +525,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#swagger-postman" class="md-nav__link">
+    <span class="md-ellipsis">
+      Swagger и Postman
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#auth" class="md-nav__link">
     <span class="md-ellipsis">
       Auth
@@ -610,6 +628,17 @@
 <p>Данные в большинстве ручек ограничены текущим пользователем. Например, если один пользователь создал счет, другой не сможет получить его по id: API вернет <code>404</code>, чтобы не раскрывать наличие чужой записи.</p>
 <p>Список пользователей сделан в более безопасном виде: в нем нет email-адресов. Свой email пользователь видит через <code>/users/me</code>.</p>
 <p>Все денежные поля передаются в копейках. Поэтому у счетов используется <code>opening_balance_kopecks</code>, у транзакций — <code>amount_kopecks</code>, у бюджетов — <code>limit_amount_kopecks</code>, у целей — <code>target_amount_kopecks</code> и <code>current_amount_kopecks</code>.</p>
+<h2 id="swagger-postman">Swagger и Postman<a class="headerlink" href="#swagger-postman" title="Permanent link">&para;</a></h2>
+<p>Swagger UI включен стандартными средствами FastAPI. После запуска приложения документация API открывается по адресу:</p>
+<div class="highlight"><pre><span></span><code>http://127.0.0.1:8000/docs
+</code></pre></div>
+<p>OpenAPI JSON доступен отдельно:</p>
+<div class="highlight"><pre><span></span><code>http://127.0.0.1:8000/openapi.json
+</code></pre></div>
+<p>Для быстрой демонстрации запросов я подготовил Postman-коллекцию:</p>
+<div class="highlight"><pre><span></span><code>students/k3340/Bogdanov_Maxim/Lr1/postman/Personal_Finance_API.postman_collection.json
+</code></pre></div>
+<p>Коллекция рассчитана на локальный сервер <code>http://127.0.0.1:8000</code>. Если запускать приложение на другом адресе, достаточно поменять переменную <code>base_url</code> в Postman.</p>
 <h2 id="auth">Auth<a class="headerlink" href="#auth" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
