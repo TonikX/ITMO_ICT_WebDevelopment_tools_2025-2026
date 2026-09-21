@@ -1,0 +1,52 @@
+site_name: Лабораторные работы — Васильев Артур
+site_description: Отчёты по лабораторным работам — Васильев Артур, K3340
+site_author: Vasilev Arthur
+site_url: https://pppestto.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
+repo_url: https://github.com/pppestto/ITMO_ICT_WebDevelopment_tools_2025-2026
+repo_name: ITMO_ICT_WebDevelopment_tools_2025-2026
+
+theme:
+  name: material
+  language: ru
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Тёмная тема
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Светлая тема
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Лабораторная работа №1:
+      - Обзор: index.md
+      - Эндпоинты: endpoints.md
+      - Модели данных: models.md
+      - Подключение к БД: database.md
+  - Лабораторная работа №2: lab2.md
+  - Лабораторная работа №3: lab3.md
+
+plugins:
+  - search
