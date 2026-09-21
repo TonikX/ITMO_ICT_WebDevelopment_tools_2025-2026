@@ -1,0 +1,220 @@
+{
+  "info": {
+    "_postman_id": "f5937e6e-7d1d-47bb-9a79-d44f6f034d62",
+    "name": "Lab 3 - Docker Parser Queue",
+    "description": "Requests for demonstrating Docker Compose, parser-service and Celery queue in lab 3.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('response is not 5xx', function () {",
+          "  pm.expect(pm.response.code).to.be.below(500);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "parser_url",
+      "value": "http://127.0.0.1:8001"
+    },
+    {
+      "key": "user_email",
+      "value": ""
+    },
+    {
+      "key": "user_password",
+      "value": "strong-password"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "parse_url",
+      "value": "https://example.com"
+    },
+    {
+      "key": "task_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Parser healthcheck",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": "{{parser_url}}/health"
+      },
+      "response": []
+    },
+    {
+      "name": "02 Register user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email = `lab3.demo.${Date.now()}@example.com`;",
+              "pm.collectionVariables.set('user_email', email);",
+              "pm.collectionVariables.set('user_password', 'strong-password');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('user is registered', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('access_token', json.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"full_name\": \"Maxim Bogdanov\",\n  \"password\": \"{{user_password}}\"\n}"
+        },
+        "url": "{{base_url}}/auth/register"
+      },
+      "response": []
+    },
+    {
+      "name": "03 Parse URL through API",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('page title is returned', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.title).to.be.a('string').and.not.empty;",
+              "  pm.expect(json.approach).to.eql('http-service');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{parse_url}}\"\n}"
+        },
+        "url": "{{base_url}}/parser/parse"
+      },
+      "response": []
+    },
+    {
+      "name": "04 Create Celery parse task",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('task is accepted', function () {",
+              "  pm.response.to.have.status(202);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('task_id', json.task_id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{parse_url}}\"\n}"
+        },
+        "url": "{{base_url}}/parser/tasks"
+      },
+      "response": []
+    },
+    {
+      "name": "05 Read Celery task status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('task status is returned', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.task_id).to.eql(pm.collectionVariables.get('task_id'));",
+              "  const attempts = Number(pm.collectionVariables.get('poll_attempts') || 0);",
+              "  if (json.status !== 'SUCCESS' && json.status !== 'FAILURE' && attempts < 10) {",
+              "    pm.collectionVariables.set('poll_attempts', attempts + 1);",
+              "    postman.setNextRequest('05 Read Celery task status');",
+              "    return;",
+              "  }",
+              "  pm.collectionVariables.unset('poll_attempts');",
+              "  pm.expect(json.status).to.eql('SUCCESS');",
+              "  pm.expect(json.result.title).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/parser/tasks/{{task_id}}"
+      },
+      "response": []
+    }
+  ]
+}

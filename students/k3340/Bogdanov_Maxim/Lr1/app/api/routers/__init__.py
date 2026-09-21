@@ -1,4 +1,4 @@
-from app.api.routers import accounts, auth, budgets, categories, goals, labels, transactions, users
+from app.api.routers import accounts, auth, budgets, categories, goals, labels, parser, transactions, users
 
 __all__ = [
     "accounts",
@@ -7,7 +7,7 @@ __all__ = [
     "categories",
     "goals",
     "labels",
+    "parser",
     "transactions",
     "users",
 ]
-

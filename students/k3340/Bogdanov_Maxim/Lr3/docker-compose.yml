@@ -1,0 +1,101 @@
+x-api-environment: &api-environment
+  DATABASE_URL: postgresql+psycopg://finance_user:finance_password@postgres:5432/finance_tracker
+  JWT_SECRET_KEY: change_me_for_local_development_32_chars
+  JWT_ALGORITHM: HS256
+  ACCESS_TOKEN_EXPIRE_MINUTES: 60
+  PARSER_SERVICE_URL: http://parser:8001
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: finance_tracker
+      POSTGRES_USER: finance_user
+      POSTGRES_PASSWORD: finance_password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - finance_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance_user -d finance_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrator:
+    build:
+      context: ../../../..
+      dockerfile: students/k3340/Bogdanov_Maxim/Lr3/docker/api.Dockerfile
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: alembic upgrade head
+
+  api:
+    build:
+      context: ../../../..
+      dockerfile: students/k3340/Bogdanov_Maxim/Lr3/docker/api.Dockerfile
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      parser:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  parser:
+    build:
+      context: ../../../..
+      dockerfile: students/k3340/Bogdanov_Maxim/Lr3/docker/parser.Dockerfile
+    environment:
+      LR2_DATABASE_URL: postgresql+psycopg://finance_user:finance_password@postgres:5432/finance_tracker
+      JWT_SECRET_KEY: change_me_for_local_development_32_chars
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2).read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  celery-worker:
+    build:
+      context: ../../../..
+      dockerfile: students/k3340/Bogdanov_Maxim/Lr3/docker/api.Dockerfile
+    environment: *api-environment
+    depends_on:
+      redis:
+        condition: service_healthy
+      parser:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    command: celery -A app.tasks.parser.celery_app worker --loglevel=INFO --pool=solo
+
+volumes:
+  finance_postgres_data:

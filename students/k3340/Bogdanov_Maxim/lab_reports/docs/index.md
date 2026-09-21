@@ -6,3 +6,4 @@
 ## Разделы
 
 - [Лабораторная 1](lr1/index.md) — серверное приложение на FastAPI с базой данных, миграциями, авторизацией и отдельным описанием API.
+- [Лабораторная 3](lr3/index.md) — Docker Compose для API, parser-service, PostgreSQL, Redis и Celery worker.
