@@ -1,16 +1,17 @@
+import os
 from datetime import datetime, timezone
 
 import aiohttp
 from bs4 import BeautifulSoup
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from dotenv import load_dotenv, dotenv_values
-from models import Task
+from dotenv import load_dotenv
 import asyncio
 import sys
+from .models import Task
 
 load_dotenv()
 
-DB_URL = dotenv_values(".env")["DB_URL"]
+DB_URL = os.getenv("DB_URL")
 
 URLS = [
     "https://github.com/python/cpython/issues",
