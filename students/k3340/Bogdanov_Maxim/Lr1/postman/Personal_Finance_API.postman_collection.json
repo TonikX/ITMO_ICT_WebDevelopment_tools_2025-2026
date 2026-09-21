@@ -1,0 +1,430 @@
+{
+  "info": {
+    "_postman_id": "0b8368ad-3c3c-4e4e-9834-83c6c284f101",
+    "name": "Personal Finance API - Lab 1",
+    "description": "Collection for demonstrating the FastAPI personal finance service. Run requests from top to bottom after starting the local API server.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('response is not 5xx', function () {",
+          "  pm.expect(pm.response.code).to.be.below(500);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "user_email",
+      "value": ""
+    },
+    {
+      "key": "user_password",
+      "value": "strong-password"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "account_id",
+      "value": ""
+    },
+    {
+      "key": "category_id",
+      "value": ""
+    },
+    {
+      "key": "label_id",
+      "value": ""
+    },
+    {
+      "key": "transaction_id",
+      "value": ""
+    },
+    {
+      "key": "budget_id",
+      "value": ""
+    },
+    {
+      "key": "goal_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Healthcheck",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      },
+      "response": []
+    },
+    {
+      "name": "02 Register user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const email = `finance.demo.${Date.now()}@example.com`;",
+              "pm.collectionVariables.set('user_email', email);",
+              "pm.collectionVariables.set('user_password', 'strong-password');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('user is registered', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('access_token', json.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"full_name\": \"Maxim Bogdanov\",\n  \"password\": \"{{user_password}}\"\n}"
+        },
+        "url": "{{base_url}}/auth/register"
+      },
+      "response": []
+    },
+    {
+      "name": "03 Login user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('login returns token', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('access_token', json.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "username",
+              "value": "{{user_email}}",
+              "type": "text"
+            },
+            {
+              "key": "password",
+              "value": "{{user_password}}",
+              "type": "text"
+            }
+          ]
+        },
+        "url": "{{base_url}}/auth/token"
+      },
+      "response": []
+    },
+    {
+      "name": "04 Get current user",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/users/me"
+      },
+      "response": []
+    },
+    {
+      "name": "05 Create account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('account is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('account_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Main card\",\n  \"type\": \"debit_card\",\n  \"currency\": \"RUB\",\n  \"opening_balance_kopecks\": 1000000\n}"
+        },
+        "url": "{{base_url}}/accounts"
+      },
+      "response": []
+    },
+    {
+      "name": "06 List accounts",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/accounts"
+      },
+      "response": []
+    },
+    {
+      "name": "07 Create expense category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('category is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('category_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Food\",\n  \"type\": \"expense\"\n}"
+        },
+        "url": "{{base_url}}/categories"
+      },
+      "response": []
+    },
+    {
+      "name": "08 Create label",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('label is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('label_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Everyday\",\n  \"color\": \"#25A55F\"\n}"
+        },
+        "url": "{{base_url}}/labels"
+      },
+      "response": []
+    },
+    {
+      "name": "09 Create transaction with label",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('transaction is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('transaction_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_id\": {{account_id}},\n  \"category_id\": {{category_id}},\n  \"type\": \"expense\",\n  \"amount_kopecks\": 124050,\n  \"occurred_at\": \"2026-09-20T10:30:00Z\",\n  \"merchant\": \"Local cafe\",\n  \"description\": \"Lunch and coffee\",\n  \"labels\": [\n    {\n      \"label_id\": {{label_id}},\n      \"confidence\": 95,\n      \"note\": \"manual\"\n    }\n  ]\n}"
+        },
+        "url": "{{base_url}}/transactions"
+      },
+      "response": []
+    },
+    {
+      "name": "10 Create monthly budget",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('budget is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('budget_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"period_start\": \"2026-09-01\",\n  \"limit_amount_kopecks\": 2500000\n}"
+        },
+        "url": "{{base_url}}/budgets"
+      },
+      "response": []
+    },
+    {
+      "name": "11 Create savings goal",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('goal is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('goal_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_id\": {{account_id}},\n  \"title\": \"Emergency fund\",\n  \"target_amount_kopecks\": 10000000,\n  \"current_amount_kopecks\": 1500000,\n  \"due_date\": \"2027-01-31\",\n  \"status\": \"active\"\n}"
+        },
+        "url": "{{base_url}}/goals"
+      },
+      "response": []
+    },
+    {
+      "name": "12 List transactions",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/transactions"
+      },
+      "response": []
+    },
+    {
+      "name": "13 Domain validation: wrong goal progress",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('goal progress validation returns 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_id\": {{account_id}},\n  \"title\": \"Impossible goal\",\n  \"target_amount_kopecks\": 100000,\n  \"current_amount_kopecks\": 150000\n}"
+        },
+        "url": "{{base_url}}/goals"
+      },
+      "response": []
+    }
+  ]
+}
