@@ -1,0 +1,26 @@
+site_name: ITMO Web Development Labs
+site_description: Отчеты по лабораторным работам Богданова Максима
+site_author: Bogdanov Maxim
+
+theme:
+  name: material
+  language: ru
+
+nav:
+  - Главная: index.md
+  - Лабораторная 1:
+      - Обзор: lr1/index.md
+      - API: lr1/api.md
+      - Модели и БД: lr1/models_db.md
+      - Практики: lr1/practices.md
+      - GitHub ссылки: lr1/github_links.md
+  - Лабораторная 3:
+      - Обзор: lr3/index.md
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - admonition
