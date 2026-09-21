@@ -1,0 +1,5 @@
+aiohttp==3.12.15
+beautifulsoup4==4.13.5
+psycopg[binary]>=3.2,<4
+python-dotenv==1.1.1
+requests==2.32.5
