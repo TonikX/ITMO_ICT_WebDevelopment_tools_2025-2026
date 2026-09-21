@@ -1,0 +1,4 @@
+beautifulsoup4>=4.13,<5
+celery[redis]>=5.4,<6
+redis>=5,<7
+requests>=2.32,<3
