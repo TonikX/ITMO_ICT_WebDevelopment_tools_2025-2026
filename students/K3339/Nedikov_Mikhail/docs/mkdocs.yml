@@ -1,0 +1,15 @@
+site_name: Недиков Михаил — K3339
+site_description: Отчет по практикам и лабораторным работам
+theme:
+  name: material
+  language: ru
+nav:
+  - Главная: index.md
+  - Лабораторная работа №1:
+    - Тайм-менеджер: lab1.md
+  - Лабораторная работа №2: lab2.md
+  - Лабораторная работа №3: lab3.md
+
+
+site_author: Недиков Михаил
+site_url: https://justhackone.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
