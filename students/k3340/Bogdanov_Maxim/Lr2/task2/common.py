@@ -13,9 +13,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine, event, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -24,7 +24,6 @@ if str(LR1_DIR) not in sys.path:
     sys.path.insert(0, str(LR1_DIR))
 
 from app.db.base import Base  # noqa: E402
-from app.models.parsed_page import ParsedPage  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 Approach = Literal["threading", "multiprocessing", "asyncio", "http-service"]
@@ -49,6 +48,19 @@ EXTERNAL_URLS = [
 
 class ParseError(RuntimeError):
     pass
+
+
+class ParsedPage(Base):
+    __tablename__ = "parsed_pages"
+    __table_args__ = (UniqueConstraint("url", "approach", name="uq_parsed_pages_url_approach"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    approach: Mapped[str] = mapped_column(String(32), nullable=False)
+    host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    parsed_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class TitleParser(HTMLParser):
