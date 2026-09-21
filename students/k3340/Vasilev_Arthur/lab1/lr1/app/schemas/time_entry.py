@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class TimeEntryCreate(BaseModel):
@@ -9,6 +9,12 @@ class TimeEntryCreate(BaseModel):
     ended_at: datetime | None = None
     duration_minutes: int | None = Field(default=None, ge=0)
     note: str | None = None
+
+    @model_validator(mode="after")
+    def validate_interval(self) -> "TimeEntryCreate":
+        if self.ended_at is not None and self.ended_at < self.started_at:
+            raise ValueError("ended_at не может быть раньше started_at")
+        return self
 
 
 class TimeEntryUpdate(BaseModel):

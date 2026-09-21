@@ -53,6 +53,8 @@ def login_json(payload: UserLogin, session: SessionDep) -> Token:
     user = session.exec(select(User).where(User.username == payload.username)).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Неверное имя пользователя или пароль")
+    if not user.is_active:
+        raise HTTPException(status_code=400, detail="Аккаунт деактивирован")
     return Token(access_token=create_access_token(user.id))
 
 

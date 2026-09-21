@@ -62,7 +62,11 @@ def update_schedule(
     schedule = session.get(Schedule, schedule_id)
     if not schedule or schedule.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Расписание не найдено")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    required_fields = {"title", "schedule_date"}
+    if any(field in data and data[field] is None for field in required_fields):
+        raise HTTPException(status_code=422, detail="Обязательные поля не могут быть пустыми")
+    for key, value in data.items():
         setattr(schedule, key, value)
     session.add(schedule)
     session.commit()
@@ -77,6 +81,10 @@ def delete_schedule(
     schedule = session.get(Schedule, schedule_id)
     if not schedule or schedule.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Расписание не найдено")
+    for item in session.exec(
+        select(ScheduleItem).where(ScheduleItem.schedule_id == schedule_id)
+    ).all():
+        session.delete(item)
     session.delete(schedule)
     session.commit()
 

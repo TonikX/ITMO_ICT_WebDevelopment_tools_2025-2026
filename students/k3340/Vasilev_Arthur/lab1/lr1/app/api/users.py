@@ -16,6 +16,14 @@ def get_me(current_user: CurrentUserDep) -> User:
 @router.patch("/me", response_model=UserRead)
 def update_me(payload: UserUpdate, session: SessionDep, current_user: CurrentUserDep) -> User:
     data = payload.model_dump(exclude_unset=True)
+    if "email" in data:
+        if data["email"] is None:
+            raise HTTPException(status_code=422, detail="Email не может быть пустым")
+        duplicate = session.exec(
+            select(User).where(User.email == data["email"], User.id != current_user.id)
+        ).first()
+        if duplicate:
+            raise HTTPException(status_code=409, detail="Email уже используется")
     for key, value in data.items():
         setattr(current_user, key, value)
     session.add(current_user)

@@ -44,7 +44,6 @@ nav:
   - Эндпоинты: endpoints.md
   - Модели данных: models.md
   - Подключение к БД: database.md
-  - Практики (GitHub): practices.md
 
 plugins:
   - search

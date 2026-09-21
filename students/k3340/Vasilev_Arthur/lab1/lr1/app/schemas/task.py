@@ -9,7 +9,7 @@ from app.schemas.time_entry import TimeEntryRead
 
 
 class TaskCreate(BaseModel):
-    title: str = Field(max_length=200)
+    title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     deadline: datetime | None = None
     priority: Priority = Priority.medium
@@ -45,8 +45,8 @@ class TaskRead(BaseModel):
 
 class TaskReadDetail(TaskRead):
     category: CategoryRead | None = None
-    tag_links: list[TaskTagLinkRead] = []
-    time_entries: list[TimeEntryRead] = []
+    tag_links: list[TaskTagLinkRead] = Field(default_factory=list)
+    time_entries: list[TimeEntryRead] = Field(default_factory=list)
 
 
 class DeadlineAlert(BaseModel):

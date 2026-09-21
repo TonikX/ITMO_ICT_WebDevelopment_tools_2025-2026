@@ -5,8 +5,11 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import select
 
 from app.core.deps import CurrentUserDep, SessionDep
+from app.models.category import Category
+from app.models.schedule import ScheduleItem
 from app.models.tag import Tag, TaskTagLink
 from app.models.task import Task, TaskStatus
+from app.models.time_entry import TimeEntry
 from app.schemas.tag import TaskTagLinkCreate, TaskTagLinkRead
 from app.schemas.task import (
     DeadlineAlert,
@@ -25,6 +28,11 @@ def _get_user_task(session: SessionDep, task_id: int, user_id: int) -> Task:
     if not task or task.owner_id != user_id:
         raise HTTPException(status_code=404, detail="Задача не найдена")
     return task
+
+
+def _ensure_category_exists(session: SessionDep, category_id: int | None) -> None:
+    if category_id is not None and session.get(Category, category_id) is None:
+        raise HTTPException(status_code=404, detail="Категория не найдена")
 
 
 @router.get("/", response_model=list[TaskRead])
@@ -71,8 +79,6 @@ def deadline_alerts(
 
 @router.get("/time-analysis", response_model=TimeAnalysisReport)
 def time_analysis(session: SessionDep, current_user: CurrentUserDep) -> TimeAnalysisReport:
-    from app.models.time_entry import TimeEntry
-
     tasks = session.exec(select(Task).where(Task.owner_id == current_user.id)).all()
     by_task = []
     total = 0
@@ -118,6 +124,7 @@ def get_task(task_id: int, session: SessionDep, current_user: CurrentUserDep) ->
 def create_task(
     payload: TaskCreate, session: SessionDep, current_user: CurrentUserDep
 ) -> Task:
+    _ensure_category_exists(session, payload.category_id)
     task = Task(**payload.model_dump(), owner_id=current_user.id)
     session.add(task)
     session.commit()
@@ -134,6 +141,11 @@ def update_task(
 ) -> Task:
     task = _get_user_task(session, task_id, current_user.id)
     data = payload.model_dump(exclude_unset=True)
+    required_fields = {"title", "priority", "status"}
+    if any(field in data and data[field] is None for field in required_fields):
+        raise HTTPException(status_code=422, detail="Обязательные поля не могут быть пустыми")
+    if "category_id" in data:
+        _ensure_category_exists(session, data["category_id"])
     data["updated_at"] = datetime.utcnow()
     for key, value in data.items():
         setattr(task, key, value)
@@ -148,6 +160,12 @@ def delete_task(
     task_id: int, session: SessionDep, current_user: CurrentUserDep
 ) -> None:
     task = _get_user_task(session, task_id, current_user.id)
+    for link in session.exec(select(TaskTagLink).where(TaskTagLink.task_id == task_id)).all():
+        session.delete(link)
+    for entry in session.exec(select(TimeEntry).where(TimeEntry.task_id == task_id)).all():
+        session.delete(entry)
+    for item in session.exec(select(ScheduleItem).where(ScheduleItem.task_id == task_id)).all():
+        session.delete(item)
     session.delete(task)
     session.commit()
 

@@ -31,10 +31,4 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
     return user
 
 
-def get_current_active_superuser(
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> User:
-    return current_user
-
-
 CurrentUserDep = Annotated[User, Depends(get_current_user)]

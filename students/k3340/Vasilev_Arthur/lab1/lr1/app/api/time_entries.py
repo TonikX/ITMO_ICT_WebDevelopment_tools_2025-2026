@@ -61,7 +61,11 @@ def update_time_entry(
     if not entry:
         raise HTTPException(status_code=404, detail="Запись не найдена")
     _ensure_task_access(session, entry.task_id, current_user.id)
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    ended_at = data.get("ended_at", entry.ended_at)
+    if ended_at is not None and ended_at < entry.started_at:
+        raise HTTPException(status_code=422, detail="ended_at не может быть раньше started_at")
+    for key, value in data.items():
         setattr(entry, key, value)
     session.add(entry)
     session.commit()
