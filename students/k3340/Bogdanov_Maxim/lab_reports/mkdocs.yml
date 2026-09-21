@@ -14,6 +14,10 @@ nav:
       - Модели и БД: lr1/models_db.md
       - Практики: lr1/practices.md
       - GitHub ссылки: lr1/github_links.md
+  - Лабораторная 2:
+      - Обзор: lr2/index.md
+  - Лабораторная 3:
+      - Обзор: lr3/index.md
 
 markdown_extensions:
   - tables
