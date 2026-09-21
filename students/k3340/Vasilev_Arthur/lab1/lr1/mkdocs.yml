@@ -1,5 +1,5 @@
-site_name: LR1 — Time Manager API
-site_description: Отчёт по лабораторной работе 1 — Васильев Arthur, k3340
+site_name: Лабораторные работы — Васильев Артур
+site_description: Отчёты по лабораторным работам — Васильев Артур, K3340
 site_author: Vasilev Arthur
 site_url: https://pppestto.github.io/ITMO_ICT_WebDevelopment_tools_2025-2026/
 repo_url: https://github.com/pppestto/ITMO_ICT_WebDevelopment_tools_2025-2026
@@ -40,10 +40,13 @@ markdown_extensions:
       permalink: true
 
 nav:
-  - Главная: index.md
-  - Эндпоинты: endpoints.md
-  - Модели данных: models.md
-  - Подключение к БД: database.md
+  - Лабораторная работа №1:
+      - Обзор: index.md
+      - Эндпоинты: endpoints.md
+      - Модели данных: models.md
+      - Подключение к БД: database.md
+  - Лабораторная работа №2: lab2.md
+  - Лабораторная работа №3: lab3.md
 
 plugins:
   - search
