@@ -1,0 +1,22 @@
+"C:\MainFolder\Study\University\6 semester\Web\ITMO_ICT_WebDevelopment_tools_2025-2026\students\k3339\Proskuryakov_Roman\lab1"
+docker compose up -d
+python -m venv .venv; if ($?) { .venv\Scripts\Activate.ps1 }
+alembic upgrade head
+uvicorn app.main:app --reload
+Swagger основного API http://localhost:8000/docs
+
+
+"C:\MainFolder\Study\University\6 semester\Web\ITMO_ICT_WebDevelopment_tools_2025-2026\students\k3339\Proskuryakov_Roman\lab2"
+python run_all.py --repeat 3
+
+
+"C:\MainFolder\Study\University\6 semester\Web\ITMO_ICT_WebDevelopment_tools_2025-2026\students\k3339\Proskuryakov_Roman\lab3"
+docker compose up -d
+Swagger основного API http://localhost:8000/docs
+Swagger парсера http://localhost:8001/docs
+
+docker compose down
+deactivate 
+
+
+docker compose up -d --build
