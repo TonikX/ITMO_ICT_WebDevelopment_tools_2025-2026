@@ -1,0 +1,5 @@
+fastapi[all]
+sqlmodel
+alembic
+python-dotenv
+PyJWT
