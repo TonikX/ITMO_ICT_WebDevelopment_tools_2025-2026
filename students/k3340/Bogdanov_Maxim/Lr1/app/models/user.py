@@ -4,6 +4,7 @@ from sqlalchemy import Boolean, DateTime, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base_class import Base
+from app.models.parsed_page import ParsedPage
 
 
 class User(Base):
@@ -22,4 +23,4 @@ class User(Base):
     transactions: Mapped[list["Transaction"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     budgets: Mapped[list["Budget"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     goals: Mapped[list["SavingsGoal"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
-
+    parsed_pages: Mapped[list["ParsedPage"]] = relationship(back_populates="owner", cascade="all, delete-orphan")

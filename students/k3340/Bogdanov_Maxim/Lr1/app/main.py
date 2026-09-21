@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.routers import accounts, auth, budgets, categories, goals, labels, transactions, users
+from app.api.routers import accounts, auth, budgets, categories, goals, labels, parser, transactions, users
 from app.core.config import settings
 
 
@@ -11,6 +11,7 @@ app.include_router(users.router)
 app.include_router(accounts.router)
 app.include_router(categories.router)
 app.include_router(labels.router)
+app.include_router(parser.router)
 app.include_router(transactions.router)
 app.include_router(budgets.router)
 app.include_router(goals.router)
@@ -19,4 +20,3 @@ app.include_router(goals.router)
 @app.get("/health", tags=["health"])
 def healthcheck() -> dict[str, str]:
     return {"status": "ok"}
-
