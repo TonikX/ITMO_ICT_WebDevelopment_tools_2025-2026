@@ -1,0 +1,31 @@
+# Core
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+starlette==0.38.6
+pydantic==2.11.0
+email_validator==2.2.0
+
+# Database
+SQLAlchemy==2.0.23
+sqlmodel==0.0.39
+psycopg2-binary==2.9.9
+alembic==1.14.0
+
+# Config
+python-dotenv==1.0.0
+
+# Auth
+passlib==1.7.4
+bcrypt==4.1.1
+python-jose==3.3.0
+python-multipart==0.0.9
+
+# HTTP client (для вызова парсера из API, если нужно)
+httpx==0.28.1
+
+# templating
+jinja2==3.1.4
+aiofiles==24.1.0
+
+celery==5.4.0
+redis==5.2.0
