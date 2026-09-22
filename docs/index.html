@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Проскуряков Роман · Средства Web-программирования</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand">
+    <span class="sub">ИТМО · k3339</span>
+    <span class="name">Проскуряков Роман</span>
+    <span class="bar"></span>
+  </div>
+
+  <div class="rail-group">
+    <div class="rail-title">Отчёты</div>
+    <nav class="rail-nav">
+      <a href="index.html" class="current"><span class="idx">00</span> Обзор</a>
+      <a href="lr1.html"><span class="idx">01</span> Personal Finance API</a>
+      <a href="lr2.html"><span class="idx">02</span> Потоки · процессы · async</a>
+      <a href="lr3.html"><span class="idx">03</span> Docker и очереди</a>
+    </nav>
+  </div>
+
+  <div class="rail-group toc-group">
+    <div class="rail-title">На странице</div>
+    <nav class="toc">
+      <a href="#labs">Лабораторные</a>
+      <a href="#thread">Сквозная линия</a>
+      <a href="#stack">Общий стек</a>
+      <a href="#layout">Устройство репозитория</a>
+    </nav>
+  </div>
+
+  <div class="rail-foot">
+    Средства Web-программирования<br />
+    2025 / 2026 · осенний семестр
+  </div>
+</aside>
+
+<main class="sheet">
+
+  <header class="masthead">
+    <div class="eyebrow">Учебный курс · отчётность</div>
+    <h1>Средства Web-программирования</h1>
+    <p class="lead">
+      Три лабораторные работы вокруг одного сервиса — Personal Finance API. Сначала он рождается
+      как приложение на FastAPI, затем обрастает параллельным парсером, а в финале разъезжается
+      по контейнерам и получает очередь фоновых задач.
+    </p>
+    <div class="tagline">
+      <span class="chip acc">Проскуряков Роман</span>
+      <span class="chip">группа k3339</span>
+      <span class="chip">Python 3.13</span>
+    </div>
+  </header>
+
+  <section class="block" id="labs">
+    <h2>Лабораторные работы</h2>
+    <div class="deck">
+
+      <a class="card" href="lr1.html">
+        <span class="no">01</span>
+        <div>
+          <h2>Personal Finance API</h2>
+          <p>Учёт транзакций, категорий, тегов, бюджетов и целей. JWT-аутентификация, слой репозиториев, миграции Alembic.</p>
+          <span class="tech">FastAPI · SQLAlchemy 2.0 async · PostgreSQL 16 · Alembic · PyJWT</span>
+        </div>
+        <span class="go">отчёт →</span>
+      </a>
+
+      <a class="card" href="lr2.html">
+        <span class="no">02</span>
+        <div>
+          <h2>Потоки, процессы, асинхронность</h2>
+          <p>Две задачи в трёх реализациях каждая: счёт суммы 1..N и параллельный парсинг двенадцати страниц с записью в базу ЛР1.</p>
+          <span class="tech">threading · multiprocessing · asyncio · aiohttp · BeautifulSoup</span>
+        </div>
+        <span class="go">отчёт →</span>
+      </a>
+
+      <a class="card" href="lr3.html">
+        <span class="no">03</span>
+        <div>
+          <h2>Docker, источники данных и очереди</h2>
+          <p>Семь контейнеров: база, Redis, миграции, сервис-парсер, основное API, Celery-воркер и планировщик.</p>
+          <span class="tech">Docker Compose · Celery · Redis · httpx · FastAPI</span>
+        </div>
+        <span class="go">отчёт →</span>
+      </a>
+
+    </div>
+  </section>
+
+  <section class="block" id="thread">
+    <h2>Сквозная линия</h2>
+    <p>
+      Работы не независимы: каждая следующая опирается на предыдущую и ничего не копирует.
+      Общая база данных и общая модель <code>ParsedPage</code> — точка стыковки всех трёх.
+    </p>
+
+    <div class="flow">
+      <div class="node"><b>ЛР1</b><span>API + схема БД</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>ЛР2</b><span>парсеры пишут в ту же базу</span></div>
+      <div class="arrow">→</div>
+      <div class="node"><b>ЛР3</b><span>всё в контейнерах + очередь</span></div>
+    </div>
+
+    <div class="pairs">
+      <div class="pair"><span>ЛР1 → ЛР2</span><span>ЛР2 не поднимает свою базу: <code>common/schema.py</code> добавляет <code>lab1</code> в <code>sys.path</code> и импортирует оттуда модель <code>ParsedPage</code>.</span></div>
+      <div class="pair"><span>ЛР2 → ЛР3</span><span>Логика загрузки и разбора страницы переезжает в отдельный сервис <code>parser</code> с собственным HTTP-интерфейсом.</span></div>
+      <div class="pair"><span>ЛР1 → ЛР3</span><span>Контекст сборки образа <code>api</code> — папка студента целиком, <code>lab1/app</code> и миграции копируются в образ напрямую. Копии кода не существует.</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="stack">
+    <h2>Общий стек</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Слой</th><th>Инструмент</th><th>Где применяется</th></tr></thead>
+        <tbody>
+          <tr><td>Веб-фреймворк</td><td><code>FastAPI 0.135</code></td><td>ЛР1, ЛР3 (API и сервис-парсер)</td></tr>
+          <tr><td>ORM</td><td><code>SQLAlchemy 2.0 (asyncio)</code></td><td>ЛР1, ЛР2, ЛР3</td></tr>
+          <tr><td>СУБД</td><td><code>PostgreSQL 16</code></td><td>одна база <code>finance_db</code> на все работы</td></tr>
+          <tr><td>Миграции</td><td><code>Alembic</code></td><td>ЛР1, накатываются сервисом <code>migrate</code> в ЛР3</td></tr>
+          <tr><td>Драйверы</td><td><code>asyncpg</code> / <code>psycopg2</code></td><td>async-код / синхронный код и Celery</td></tr>
+          <tr><td>Валидация и настройки</td><td><code>Pydantic 2</code>, <code>pydantic-settings</code></td><td>везде</td></tr>
+          <tr><td>Аутентификация</td><td><code>PyJWT</code> + <code>passlib[bcrypt]</code></td><td>ЛР1, наследуется ЛР3</td></tr>
+          <tr><td>HTTP-клиенты</td><td><code>requests</code>, <code>aiohttp</code>, <code>httpx</code></td><td>ЛР2 (sync/async), ЛР3 (api → parser)</td></tr>
+          <tr><td>Разбор HTML</td><td><code>BeautifulSoup 4</code></td><td>ЛР2, ЛР3</td></tr>
+          <tr><td>Очередь</td><td><code>Celery 5.6</code> + <code>Redis 7</code></td><td>ЛР3</td></tr>
+          <tr><td>Инфраструктура</td><td><code>Docker Compose</code></td><td>ЛР1 (только база), ЛР3 (все семь сервисов)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block" id="layout">
+    <h2>Устройство репозитория</h2>
+    <div class="tree"><span class="d">students/k3339/Proskuryakov_Roman/</span>
+├── <span class="d">lab1/</span>            <span class="c"># Personal Finance API: app/, migrations/, docker-compose.yml</span>
+├── <span class="d">lab2/</span>            <span class="c"># common/, task1/, task2/, run_all.py</span>
+└── <span class="d">lab3/</span>            <span class="c"># api/ (надстройка над lab1), parser/, docker-compose.yml</span>
+
+<span class="d">docs/</span>                <span class="c"># этот сайт, отдаётся GitHub Pages</span>
+├── index.html
+├── lr1.html · lr2.html · lr3.html
+└── <span class="d">assets/</span>style.css</div>
+  </section>
+
+  <footer class="foot">
+    <span>Проскуряков Роман · k3339 · 2025/2026</span>
+    <span><a href="https://github.com/MyEducation11235/ITMO_ICT_WebDevelopment_tools_2025-2026" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+
+</main>
+
+</body>
+</html>

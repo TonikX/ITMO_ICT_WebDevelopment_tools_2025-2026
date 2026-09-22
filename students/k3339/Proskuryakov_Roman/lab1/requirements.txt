@@ -1,0 +1,10 @@
+fastapi[standard]==0.135.3
+uvicorn[standard]==0.42.0
+sqlalchemy[asyncio]==2.0.48
+asyncpg==0.31.0
+alembic==1.18.4
+pydantic[email]==2.12.5
+pydantic-settings==2.13.1
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+pyjwt==2.12.1

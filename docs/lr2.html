@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ЛР2 · Потоки, процессы, асинхронность — Проскуряков Роман</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand">
+    <span class="sub">ИТМО · k3339</span>
+    <span class="name">Проскуряков Роман</span>
+    <span class="bar"></span>
+  </div>
+
+  <div class="rail-group">
+    <div class="rail-title">Отчёты</div>
+    <nav class="rail-nav">
+      <a href="index.html"><span class="idx">00</span> Обзор</a>
+      <a href="lr1.html"><span class="idx">01</span> Personal Finance API</a>
+      <a href="lr2.html" class="current"><span class="idx">02</span> Потоки · процессы · async</a>
+      <a href="lr3.html"><span class="idx">03</span> Docker и очереди</a>
+    </nav>
+  </div>
+
+  <div class="rail-group toc-group">
+    <div class="rail-title">На странице</div>
+    <nav class="toc">
+      <a href="#result">01 · Замеры</a>
+      <a href="#run">02 · Запуск</a>
+      <a href="#task">03 · Что требовалось</a>
+      <a href="#design">04 · Устройство</a>
+      <a href="#task1">05 · Задача 1 — счёт</a>
+      <a href="#task2">06 · Задача 2 — парсинг</a>
+      <a href="#outcome">07 · Выводы</a>
+    </nav>
+  </div>
+
+  <div class="rail-foot">
+    Лабораторная работа 2<br />
+    Параллелизм в Python
+  </div>
+</aside>
+
+<main class="sheet">
+
+  <header class="masthead">
+    <div class="eyebrow">Лабораторная работа 02</div>
+    <h1>Потоки, процессы, асинхронность</h1>
+    <p class="lead">
+      Две задачи — вычислительная и сетевая — решены тремя способами каждая. Шесть программ,
+      общий каркас замеров и отдельный прогонщик, который запускает всё подряд и складывает
+      сравнительные таблицы.
+    </p>
+    <div class="tagline">
+      <span class="chip acc">threading</span>
+      <span class="chip acc">multiprocessing</span>
+      <span class="chip acc">asyncio</span>
+      <span class="chip">aiohttp</span>
+      <span class="chip">BeautifulSoup</span>
+    </div>
+  </header>
+
+  <section class="block" id="result">
+    <h2>Замеры</h2>
+
+    <div class="stats">
+      <div class="stat"><div class="k">CPU-bound лидер</div><div class="v acc">multiprocessing</div><div class="hint">3.547 с против 21+ у остальных</div></div>
+      <div class="stat"><div class="k">I/O-bound лидер</div><div class="v acc">asyncio + aiohttp</div><div class="hint">1.735 с на 12 страниц</div></div>
+      <div class="stat"><div class="k">Программ</div><div class="v">6 + 1</div><div class="hint">шесть решений и run_all.py</div></div>
+      <div class="stat"><div class="k">Ускорение</div><div class="v">5.97×</div><div class="hint">процессы против одного ядра</div></div>
+    </div>
+
+    <h3>Задача 1 — счёт, N = 10⁹, 12 подзадач</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Подход</th><th class="num">Время, с</th><th class="num">Относительно лучшего</th></tr></thead>
+        <tbody>
+          <tr class="best"><td><code>multiprocessing</code></td><td class="num"><strong>3.547</strong></td><td class="num">1.00×</td></tr>
+          <tr><td><code>threading</code></td><td class="num">21.223</td><td class="num">5.98×</td></tr>
+          <tr><td><code>asyncio</code> (корутины)</td><td class="num">21.925</td><td class="num">6.18×</td></tr>
+          <tr><td><code>asyncio</code> + <code>to_thread</code></td><td class="num">23.138</td><td class="num">6.52×</td></tr>
+          <tr><td><em>последовательно, 1 подзадача</em></td><td class="num"><em>21.169</em></td><td class="num"><em>5.97×</em></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bars">
+      <div class="bar-row win"><span class="lbl">multiprocessing</span><span class="track"><span class="fill" style="width:15.3%"></span></span><span class="val">3.547</span></div>
+      <div class="bar-row"><span class="lbl">threading</span><span class="track"><span class="fill" style="width:91.7%"></span></span><span class="val">21.223</span></div>
+      <div class="bar-row"><span class="lbl">asyncio</span><span class="track"><span class="fill" style="width:94.8%"></span></span><span class="val">21.925</span></div>
+      <div class="bar-row"><span class="lbl">asyncio + to_thread</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">23.138</span></div>
+      <div class="bar-row"><span class="lbl">последовательно</span><span class="track"><span class="fill" style="width:91.5%"></span></span><span class="val">21.169</span></div>
+    </div>
+
+    <p>
+      Три из четырёх подходов уложились в те же ~21 секунды, что и обычный цикл в один поток.
+      Это и есть GIL: байт-код интерпретатора исполняется одним потоком за раз, и сколько бы
+      потоков или корутин ни было, суммарная работа не делится. Чистые корутины вообще не дают
+      параллелизма — <code>calculate_sum</code> не содержит <code>await</code>, поэтому каждая
+      корутина досчитывается до конца, прежде чем начнётся следующая: <code>asyncio.gather</code>
+      здесь выполняет задачи строго по очереди. Вариант с <code>to_thread</code> оказался даже
+      медленнее чистых корутин — к работе добавились создание пула и перекладывание результатов
+      между потоками, а ускорения от этого не появилось.
+    </p>
+
+    <div class="note">
+      <span class="label">Почему N = 10⁹, а не 10¹³</span>
+      Один проход по диапазону 10⁹ занимает около 21 секунды. Время растёт линейно, поэтому
+      10¹³ — это примерно в 10 000 раз дольше: порядка 58 часов на один прогон даже в лучшем,
+      многопроцессном варианте — около 10 часов. Замерять четыре подхода по три раза в таких
+      условиях невозможно, а соотношение между ними от величины <code>N</code> не зависит:
+      картина «процессы быстрее в шесть раз, остальные на уровне последовательного счёта»
+      воспроизводится одинаково. Верхняя граница вынесена в аргумент <code>-n</code>, так что
+      любой другой масштаб задаётся из командной строки без правки кода.
+    </div>
+
+    <h3>Задача 2 — парсинг 12 страниц, 6 воркеров</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Подход</th><th class="num">Время, с</th><th class="num">Относительно лучшего</th></tr></thead>
+        <tbody>
+          <tr class="best"><td><code>asyncio</code> + <code>aiohttp</code></td><td class="num"><strong>1.735</strong></td><td class="num">1.00×</td></tr>
+          <tr><td><code>threading</code></td><td class="num">2.648</td><td class="num">2.14×</td></tr>
+		  <tr><td><code>multiprocessing</code></td><td class="num">3.301</td><td class="num">1.19×</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bars">
+      <div class="bar-row win"><span class="lbl">asyncio + aiohttp</span><span class="track"><span class="fill" style="width:52.6%"></span></span><span class="val">1.735</span></div>
+	  <div class="bar-row"><span class="lbl">threading</span><span class="track"><span class="fill" style="width:80.2%"></span></span><span class="val">2.648</span></div>
+      <div class="bar-row"><span class="lbl">multiprocessing</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">3.301</span></div>
+    </div>
+
+    <p>
+      Здесь порядок ровно обратный. Программа почти всё время ждёт сеть, GIL на время ожидания
+      отпускается — и выигрывает самый дешёвый способ ждать. <code>asyncio</code> держит все
+      соединения в одном потоке через единую <code>ClientSession</code> с переиспользованием
+      TCP-соединений. Процессы отработали медленнее всего, они платят за счёт долгого создания и удаления. Потоки оказались средними: разбор HTML
+      через BeautifulSoup — это уже CPU-работа, и на ней потоки снова упираются в GIL,
+      выстраиваясь в очередь.
+    </p>
+  </section>
+
+  <section class="block" id="run">
+    <h2>Запуск</h2>
+
+    <p>База берётся из ЛР1 — отдельную поднимать не нужно:</p>
+
+    <div class="code">
+      <div class="file"><span>подготовка</span><span class="tag">bash</span></div>
+<pre><code>cd students/k3339/Proskuryakov_Roman
+cd lab1 && docker compose up -d && alembic upgrade head && cd ../lab2
+
+cp .env-example .env
+pip install -r requirements.txt</code></pre>
+    </div>
+
+    <p>
+      Все программы запускаются <strong>как модули</strong> из папки <code>lab2</code> — так импорты
+      <code>common.*</code> работают без возни с <code>sys.path</code>:
+    </p>
+
+    <div class="code">
+      <div class="file"><span>шесть программ</span><span class="tag">bash</span></div>
+<pre><code>python -m task1.threading_sum            # -n 1000000000 -w 12 по умолчанию
+python -m task1.multiprocessing_sum -n 100000000 -w 4
+python -m task1.async_sum                # чистые корутины
+python -m task1.async_sum --to-thread    # то же, но через пул потоков
+
+python -m task2.threading_parser
+python -m task2.multiprocessing_parser
+python -m task2.async_parser</code></pre>
+    </div>
+
+    <p>Сравнительные таблицы для отчёта собираются одной командой:</p>
+
+    <div class="code">
+      <div class="file"><span>прогон всего</span><span class="tag">bash</span></div>
+<pre><code>python run_all.py --repeat 3     # каждая программа в своём процессе, в таблице медиана
+python run_all.py --only task2</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="task">
+    <h2>Что требовалось</h2>
+
+    <ol class="steps">
+      <li><span class="t">Задача 1 — параллельный счёт</span>
+        Вычислить сумму чисел от 1 до N, разбив диапазон на несколько подзадач. Три реализации:
+        потоки, процессы, асинхронность. Замерить время каждой и объяснить разницу.</li>
+      <li><span class="t">Задача 2 — параллельный парсинг</span>
+        Написать программу, которая скачивает несколько веб-страниц, извлекает из них данные и
+        сохраняет результат в базу. Те же три подхода, снова с замерами и сравнением.</li>
+    </ol>
+
+    <p>
+      Взята тема личных финансов — двенадцать ссылок на статьи Википедии и сайты центральных
+      банков, — а результат пишется в таблицу <code>parsed_page</code> базы из ЛР1.
+    </p>
+  </section>
+
+  <section class="block" id="design">
+    <h2>Устройство</h2>
+
+    <div class="tree"><span class="d">lab2/</span>
+├── <span class="d">common/</span>
+│   ├── config.py     <span class="c"># настройки из .env</span>
+│   ├── schema.py     <span class="c"># модель ParsedPage, импортируется из ЛР1</span>
+│   ├── storage.py    <span class="c"># сохранение в БД: синхронное и асинхронное</span>
+│   ├── pages.py      <span class="c"># разбор HTML</span>
+│   ├── urls.py       <span class="c"># список ссылок и деление на равные части</span>
+│   └── bench.py      <span class="c"># замер времени и единый формат вывода</span>
+├── <span class="d">task1/</span>            <span class="c"># core.py + три программы суммирования</span>
+├── <span class="d">task2/</span>            <span class="c"># core.py + три парсера</span>
+└── run_all.py        <span class="c"># прогон всего и сравнительные таблицы</span></div>
+
+    <p>
+      Ключевая идея структуры: <strong>вся общая часть вынесена в <code>common/</code> и
+      <code>core.py</code></strong>, а сами шесть программ содержат только то, чем подходы
+      отличаются. <code>threading_sum.py</code> — это 30 строк, из которых собственно про потоки
+      около десяти. Сравнивать подходы имеет смысл только тогда, когда всё остальное у них
+      буквально одинаковое.
+    </p>
+
+    <h3>Никакой второй базы</h3>
+    <p>
+      ЛР2 не описывает модель заново и не поднимает свой PostgreSQL. Вместо этого путь к
+      <code>lab1</code> добавляется в <code>sys.path</code>, и оттуда импортируется та же
+      <code>ParsedPage</code>, что использует API. Схему создаёт миграция <code>0002</code> первой работы.
+    </p>
+    <div class="code">
+      <div class="file"><span>common/schema.py</span><span class="tag">python</span></div>
+<pre><code>LAB1_DIR = Path(__file__).resolve().parents[2] / "lab1"
+
+if str(LAB1_DIR) not in sys.path:
+    sys.path.insert(0, str(LAB1_DIR))
+
+from app.models import ParsedPage  # noqa: E402</code></pre>
+    </div>
+
+    <h3>Два движка на один URL</h3>
+    <p>
+      В <code>.env</code> лежит один <code>DATABASE_URL</code> с драйвером <code>asyncpg</code>.
+      Синхронным программам нужен <code>psycopg2</code>, и настройки отдают им переделанную строку —
+      дублировать адрес базы в конфиге не приходится.
+    </p>
+    <div class="code">
+      <div class="file"><span>common/config.py · common/storage.py</span><span class="tag">python</span></div>
+<pre><code>@property
+def sync_url(self) -> str:
+    """Для threading/multiprocessing."""
+    return self.async_url.replace("+asyncpg", "+psycopg2")
+
+
+@lru_cache
+def sync_engine() -> Engine:
+    return create_engine(settings.sync_url, echo=settings.db_echo, pool_pre_ping=True)
+
+
+@lru_cache
+def async_engine() -> AsyncEngine:
+    return create_async_engine(settings.async_url, echo=settings.db_echo)</code></pre>
+    </div>
+
+    <p>
+      Движки закэшированы через <code>lru_cache</code>: иначе каждый вызов <code>save_sync</code>
+      открывал бы новый пул соединений. В многопроцессном варианте кэш попадает в каждый процесс
+      отдельно — это как раз нужное поведение, соединения между процессами не разделяются.
+    </p>
+
+    <h3>Единый формат замера</h3>
+    <p>
+      <code>Timer</code> — обёртка над <code>perf_counter</code>, <code>report()</code> печатает
+      человеческую сводку, а с флагом <code>--json</code> добавляет машиночитаемую строку с маркером.
+      Именно её и выдёргивает <code>run_all.py</code>, запуская каждую программу отдельным процессом.
+    </p>
+    <div class="code">
+      <div class="file"><span>common/bench.py</span><span class="tag">python</span></div>
+<pre><code>RESULT_MARKER = "@@RESULT@@"
+
+
+class Timer:
+    """Контекстный менеджер вокруг perf_counter"""
+
+    def __enter__(self) -> Self:
+        self._started = time.perf_counter()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.elapsed = time.perf_counter() - self._started
+
+
+def report(title: str, elapsed: float, facts: Mapping[str, Any], lines: Iterable[str] = ()) -> None:
+    """Печатает итог прогона: шапка, факты, при необходимости построчные детали."""
+    ...
+    if wants_json():
+        payload = {"title": title, "elapsed": elapsed, **dict(facts)}
+        print(f"{RESULT_MARKER} {json.dumps(payload, ensure_ascii=False)}")</code></pre>
+    </div>
+
+    <div class="note cyan">
+      <span class="label">Зачем отдельные процессы в run_all.py</span>
+      Если гонять все шесть вариантов в одном интерпретаторе, замеры поплывут: прогретые кэши,
+      уже созданные пулы соединений и импортированные модули дают первому запуску фору.
+      <code>subprocess</code> гарантирует каждому подходу одинаково холодный старт, а медиана
+      по трём прогонам убирает случайные выбросы.
+    </div>
+  </section>
+
+  <section class="block" id="task1">
+    <h2>Задача 1 — счёт</h2>
+
+    <p>
+      Общая часть — в <code>task1/core.py</code>: сам цикл, деление диапазона на равные части с
+      честной раздачей остатка, проверка результата по формуле <code>n·(n+1)/2</code> и разбор
+      аргументов. По умолчанию <code>N = 1 000 000 000</code>, число подзадач равно числу ядер.
+    </p>
+
+    <div class="code">
+      <div class="file"><span>task1/core.py</span><span class="tag">python</span></div>
+<pre><code>DEFAULT_N = 1_000_000_000
+DEFAULT_WORKERS = os.cpu_count() or 4
+
+
+def calculate_sum(start: int, end: int) -> int:
+    total = 0
+    for value in range(start, end + 1):
+        total += value
+    return total
+
+
+def split_range(n: int, parts: int) -> list[tuple[int, int]]:
+    size, remainder = divmod(n, parts)
+    ranges: list[tuple[int, int]] = []
+    start = 1
+    for index in range(parts):
+        stop = start + size - 1 + (1 if index < remainder else 0)
+        ranges.append((start, stop))
+        start = stop + 1
+    return ranges
+
+
+def expected_sum(n: int) -> int:
+    return n * (n + 1) // 2</code></pre>
+    </div>
+
+    <p>
+      Остаток от деления раздаётся по одной единице первым подзадачам, а не сваливается на
+      последнюю. При <code>N = 10⁹</code> разница копеечная, но при мелком <code>N</code> и большом
+      числе воркеров перекос был бы заметен.
+    </p>
+
+    <h3>Потоки</h3>
+    <p>Результаты складываются в заранее размеченный список — по индексу, без блокировок.</p>
+    <div class="code">
+      <div class="file"><span>task1/threading_sum.py</span><span class="tag">python</span></div>
+<pre><code>def worker(start: int, end: int, results: list[int], index: int) -> None:
+    results[index] = calculate_sum(start, end)
+
+
+threads = [
+    threading.Thread(target=worker, args=(start, end, results, index), name=f"sum-{index}")
+    for index, (start, end) in enumerate(ranges)
+]
+
+with Timer() as timer:
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    total = sum(results)</code></pre>
+    </div>
+
+    <h3>Процессы</h3>
+    <p>
+      <code>starmap</code> раскладывает кортежи <code>(start, end)</code> по аргументам и сам
+      собирает результаты в правильном порядке. Обмен между процессами — только два числа на
+      подзадачу, поэтому сериализация ничего не стоит.
+    </p>
+    <div class="code">
+      <div class="file"><span>task1/multiprocessing_sum.py</span><span class="tag">python</span></div>
+<pre><code>with Timer() as timer:
+    with Pool(processes=args.workers) as pool:
+        total = sum(pool.starmap(calculate_sum, ranges))</code></pre>
+    </div>
+
+    <h3>Асинхронность — сразу в двух видах</h3>
+    <p>
+      Чистые корутины сделаны намеренно, чтобы показать: <code>asyncio</code> для счёта бесполезен.
+      Флаг <code>--to-thread</code> включает второй режим, где подзадачи уходят в пул потоков —
+      но и он упирается в тот же GIL.
+    </p>
+    <div class="code">
+      <div class="file"><span>task1/async_sum.py</span><span class="tag">python</span></div>
+<pre><code>async def coroutine_sum(start: int, end: int) -> int:
+    return calculate_sum(start, end)
+
+
+async def run(ranges: list[tuple[int, int]], to_thread: bool) -> int:
+    if to_thread:
+        tasks = [asyncio.to_thread(calculate_sum, start, end) for start, end in ranges]
+    else:
+        tasks = [coroutine_sum(start, end) for start, end in ranges]
+    return sum(await asyncio.gather(*tasks))</code></pre>
+    </div>
+
+    <h3>Вывод программы</h3>
+    <div class="code">
+      <div class="file"><span>python -m task1.multiprocessing_sum</span><span class="tag">stdout</span></div>
+<pre><code>=== Задача 1 · multiprocessing ===
+  N                 : 1 000 000 000
+  Подзадач          : 16
+  Результат         : 500 000 000 500 000 000
+  Совпал с формулой : да
+  Время             : 3.547 с</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="task2">
+    <h2>Задача 2 — парсинг</h2>
+
+    <p>
+      Двенадцать ссылок по теме личных финансов: статьи Википедии, сайты ЦБ РФ, ФРС, ЕЦБ, Банка
+      Англии, БМР и Yahoo Finance. Со страницы берутся <code>&lt;title&gt;</code> и
+      <code>meta[name=description]</code>, результат пишется в <code>parsed_page</code>.
+    </p>
+
+    <h3>Общая часть</h3>
+    <p>
+      Две функции-близнеца: синхронная на <code>requests</code> и асинхронная на
+      <code>aiohttp</code>. Логика в них одна, отличаются только вызовы ввода-вывода.
+      Любая ошибка — недоступный хост, таймаут, код 403 — превращается в <code>PageError</code>
+      и не роняет остальные ссылки.
+    </p>
+    <div class="code">
+      <div class="file"><span>task2/core.py</span><span class="tag">python</span></div>
+<pre><code>def parse_and_save(url: str) -> PageData | PageError:
+    """Скачивает страницу, достаёт заголовок, кладёт в базу и печатает результат."""
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=settings.request_timeout)
+        response.raise_for_status()
+        page = extract(url, response.text, response.status_code)
+    except Exception as exc:
+        return PageError(url, f"{type(exc).__name__}: {exc}")
+
+    record_id = save_sync(page)
+    print(f"  [{record_id}] {page.title}")
+    return page
+
+
+async def parse_and_save_async(http: aiohttp.ClientSession, url: str) -> PageData | PageError:
+    """То же самое, но на aiohttp и асинхронной сессии SQLAlchemy."""
+    try:
+        async with http.get(url, headers=HEADERS) as response:
+            response.raise_for_status()
+            html = await response.text()
+            page = extract(url, html, response.status)
+    except Exception as exc:
+        return PageError(url, f"{type(exc).__name__}: {exc}")
+
+    record_id = await save_async(page)
+    print(f"  [{record_id}] {page.title}")
+    return page</code></pre>
+    </div>
+
+    <div class="code">
+      <div class="file"><span>common/pages.py</span><span class="tag">python</span></div>
+<pre><code>def extract(url: str, html: str, status_code: int) -> PageData:
+    soup = BeautifulSoup(html, "html.parser")
+
+    title = soup.title.get_text(strip=True) if soup.title else ""
+    meta = soup.find("meta", attrs={"name": "description"})
+    description = meta.get("content", "").strip() if meta else None
+
+    return PageData(
+        url=url,
+        title=(title or "Без заголовка")[:TITLE_LIMIT],
+        description=description or None,
+        status_code=status_code,
+    )</code></pre>
+    </div>
+
+    <h3>Одинаковое деление работы</h3>
+    <p>
+      Все три парсера сначала режут список ссылок на равные куски функцией
+      <code>split_evenly</code> и отдают по куску на воркер. Схема «воркер обрабатывает свою
+      порцию последовательно» одна на всех — различается только то, чем является воркер:
+      поток, процесс или корутина.
+    </p>
+
+    <div class="code">
+      <div class="file"><span>task2/threading_parser.py · multiprocessing_parser.py · async_parser.py</span><span class="tag">python</span></div>
+<pre><code># потоки: каждый поток пишет свой кусок результата по индексу
+def worker(index: int, urls: list[str]) -> None:
+    collected[index] = parse_chunk(urls)
+
+threads = [threading.Thread(target=worker, args=(index, urls)) for index, urls in enumerate(chunks)]
+
+# процессы: пул раздаёт куски, результаты возвращаются через pickle
+with Pool(processes=args.workers) as pool:
+    collected = pool.map(parse_chunk, chunks)
+
+# корутины: одна сессия на все запросы, куски обрабатываются параллельно
+async def run(workers: int) -> list[PageData | PageError]:
+    chunks = split_evenly(URLS, workers)
+    timeout = aiohttp.ClientTimeout(total=settings.request_timeout)
+
+    async with aiohttp.ClientSession(timeout=timeout, trust_env=True) as http:
+        collected = await asyncio.gather(*(worker(http, urls) for urls in chunks))
+
+    return [item for chunk in collected for item in chunk]</code></pre>
+    </div>
+
+    <h3>Ссылки</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>#</th><th>URL</th><th>Что это</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1–4</td><td><code>en.wikipedia.org/wiki/Personal_finance, /Budget, /Compound_interest, /Financial_literacy</code></td><td>англоязычные статьи по теме</td></tr>
+          <tr><td class="num">5</td><td><code>ru.wikipedia.org/wiki/Личные_финансы</code></td><td>проверка кириллицы в URL и заголовке</td></tr>
+          <tr><td class="num">6</td><td><code>cbr.ru</code></td><td>Банк России</td></tr>
+          <tr><td class="num">7</td><td><code>federalreserve.gov</code></td><td>ФРС США</td></tr>
+          <tr><td class="num">8–9</td><td><code>ecb.europa.eu</code> (главная и статистика)</td><td>ЕЦБ, две страницы одного хоста</td></tr>
+          <tr><td class="num">10</td><td><code>bankofengland.co.uk</code></td><td>Банк Англии</td></tr>
+          <tr><td class="num">11</td><td><code>bis.org</code></td><td>Банк международных расчётов</td></tr>
+          <tr><td class="num">12</td><td><code>finance.yahoo.com</code></td><td>тяжёлая страница с редиректами</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Вывод программы</h3>
+    <div class="code">
+      <div class="file"><span>python -m task2.async_parser</span><span class="tag">stdout</span></div>
+<pre><code>Парсим 12 ссылок в 6 корутинах...
+  [f4dc5ba4-c033-4e33-b932-88e7ee1d63a5] Federal Reserve Board - Home
+  [4739f0ea-db4b-41e4-9bbf-3ef7faaf7df5] Welcome to the BIS | Bank for International Settlements
+  ...
+
+=== Задача 2 · asyncio ===
+  Ссылок    : 12
+  Воркеров  : 6
+  Сохранено : 4
+  Ошибок    : 8
+  Время     : 2.096 с</code></pre>
+    </div>
+	
+	    <h3>Вывод программы</h3>
+    <div class="code">
+      <div class="file"><span>python run_all.py --repeat 1</span><span class="tag">stdout</span></div>
+<pre><code>Задача 1. Сумма 1..N
+  threading: прогон 1/1...
+  multiprocessing: прогон 1/1...
+  asyncio: прогон 1/1...
+  asyncio + to_thread: прогон 1/1...
+
+Задача 1 — суммирование
+Подход                 |  Время, с |  Лучшее, с |  Медленнее лучшего
+-----------------------+-----------+------------+-------------------
+threading              |    27.629 |     27.629 |              5.67x
+multiprocessing        |     4.871 |      4.871 |              1.00x
+asyncio                |    30.971 |     30.971 |              6.36x
+asyncio + to_thread    |    28.466 |     28.466 |              5.84x
+
+Задача 2. Парсинг страниц
+  threading: прогон 1/1...
+  multiprocessing: прогон 1/1...
+  asyncio + aiohttp: прогон 1/1...
+
+Задача 2 — парсинг и запись в БД
+Подход                 |  Время, с |  Лучшее, с |  Медленнее лучшего
+-----------------------+-----------+------------+-------------------
+threading              |     2.648 |      2.648 |              1.53x
+multiprocessing        |     3.301 |      3.301 |              1.90x
+asyncio + aiohttp      |     1.735 |      1.735 |              1.00x</code></pre>
+    </div>
+  </section>
+
+  <section class="block" id="outcome">
+    <h2>Выводы</h2>
+    <ul>
+      <li><strong>CPU-bound — только процессы.</strong> 3.5 с против 21 с: единственный способ обойти GIL в CPython. Цена — старт интерпретаторов и сериализация аргументов, поэтому подзадачи должны быть крупными.</li>
+      <li><strong>I/O-bound — asyncio.</strong> Одна <code>ClientSession</code>, один поток, переиспользование соединений: 3.2 с на двенадцати страницах при нулевой стоимости «воркера».</li>
+      <li><strong>Потоки — не универсальное средство.</strong> В задаче 2 они оказались вдвое медленнее async именно потому, что после сети идёт разбор HTML, а это снова счёт под GIL.</li>
+      <li><strong>Корутины не делают код параллельным.</strong> Без <code>await</code> внутри <code>asyncio.gather</code> работает строго последовательно — это ровно тот случай, который виден в таблице задачи 1.</li>
+      <li><strong><code>to_thread</code> не спасает CPU-задачу.</strong> Он перекладывает работу в потоки, а потоки всё так же делят один GIL — накладные расходы есть, выигрыша нет.</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>Проскуряков Роман · k3339 · ЛР2</span>
+    <span><a href="https://github.com/MyEducation11235/ITMO_ICT_WebDevelopment_tools_2025-2026/tree/labs/students/k3339/Proskuryakov_Roman/lab2" target="_blank" rel="noopener">Исходники ЛР2 →</a></span>
+  </footer>
+
+</main>
+
+</body>
+</html>

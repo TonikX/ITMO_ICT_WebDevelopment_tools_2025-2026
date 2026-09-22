@@ -1,0 +1,9 @@
+lab2/
+docs/
+site/
+*.md
+.env
+.venv/
+.idea/
+__pycache__/
+*.py[cod]
